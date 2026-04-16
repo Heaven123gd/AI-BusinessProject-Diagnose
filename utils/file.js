@@ -76,6 +76,8 @@ function getFileType(fileName) {
     return 'unknown'; // Fallback to unknown since xls icon is missing
   } else if (['txt'].includes(extension)) {
     return 'txt';
+  } else if (['png', 'jpg', 'jpeg'].includes(extension)) {
+    return 'image';
   } else {
     return 'unknown';
   }
@@ -87,7 +89,7 @@ function getFileType(fileName) {
  * @returns {boolean} 是否支持
  */
 function isSupportedFileType(fileType) {
-  const supportedTypes = ['pdf', 'doc', 'ppt', 'txt'];
+  const supportedTypes = ['pdf', 'doc', 'ppt', 'txt', 'image'];
   return supportedTypes.includes(fileType);
 }
 
@@ -97,7 +99,7 @@ function isSupportedFileType(fileType) {
  * @returns {string} 图标路径
  */
 function getFileIcon(fileType) {
-  return `/images/file-icons/${fileType}.png`;
+  return `/assets/icons/file-${fileType}.png`;
 }
 
 /**
@@ -130,26 +132,66 @@ async function getBPFileInfo(fileId) {
 /**
  * 获取文件的临时访问URL
  * @param {string} fileID - 文件在云存储中的ID
+ * @param {Object} options - 可选参数
+ * @param {string} options.projectId - 项目ID（用于权限验证）
+ * @param {boolean} options.useCloudFunction - 是否强制使用云函数
  * @returns {Promise<string>} 返回文件临时URL的Promise
  */
-async function getFileUrl(fileID) {
+async function getFileUrl(fileID, options = {}) {
   try {
-    info('获取文件临时URL', { fileID });
+    info('获取文件临时URL', { fileID, options });
     if (!fileID) {
       throw new Error('缺少文件云存储ID');
     }
-    
-    const result = await wx.cloud.getTempFileURL({
-      fileList: [fileID]
-    });
-    
-    const tempUrl = result?.fileList?.[0]?.tempFileURL;
-    if(!tempUrl){
-      error('获取文件临时URL失败', result);
-      throw new Error('获取文件临时URL失败');
+
+    // 首先尝试直接获取（适用于项目创建者）
+    if (!options.useCloudFunction) {
+      try {
+        const result = await wx.cloud.getTempFileURL({
+          fileList: [fileID]
+        });
+
+        const fileInfo = result?.fileList?.[0];
+        if (fileInfo && fileInfo.status === 0 && fileInfo.tempFileURL) {
+          info('直接获取文件临时URL成功', fileInfo.tempFileURL);
+          return fileInfo.tempFileURL;
+        }
+
+        // 如果直接获取失败，记录错误但不抛出异常
+        console.warn('直接获取文件URL失败，尝试使用云函数:', fileInfo);
+      } catch (directError) {
+        console.warn('直接获取文件URL失败，尝试使用云函数:', directError);
+      }
     }
-    info('获取文件临时URL成功', tempUrl);
-    return tempUrl;
+
+    // 使用云函数获取（适用于查看者或直接获取失败的情况）
+    try {
+      const cloudResult = await wx.cloud.callFunction({
+        name: 'getFileURL',
+        data: {
+          fileIDs: fileID,
+          projectId: options.projectId
+        }
+      });
+
+      if (cloudResult.result && cloudResult.result.code === 200) {
+        const fileURL = cloudResult.result.data.fileURL;
+        if (fileURL) {
+          info('通过云函数获取文件临时URL成功', fileURL);
+          return fileURL;
+        }
+      }
+
+      // 云函数也失败了
+      const errorMessage = cloudResult.result?.message || '获取文件临时URL失败';
+      error('通过云函数获取文件临时URL失败', cloudResult.result);
+      throw new Error(errorMessage);
+
+    } catch (cloudError) {
+      error('通过云函数获取文件临时URL失败', cloudError);
+      throw new Error('获取文件临时URL失败: ' + cloudError.message);
+    }
+
   } catch (err) {
     error('获取文件临时URL失败', err);
     throw err;

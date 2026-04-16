@@ -1,0 +1,14 @@
+{
+  "name": "extractProjectInfo",
+  "version": "1.0.0",
+  "description": "从Project-Info分析报告中提取项目信息",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

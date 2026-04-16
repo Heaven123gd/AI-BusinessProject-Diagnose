@@ -1,0 +1,9 @@
+{
+  "name": "removeProjectAccess",
+  "version": "1.0.0",
+  "description": "移除用户对分享项目的访问记录",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

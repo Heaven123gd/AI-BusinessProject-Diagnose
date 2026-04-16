@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "设置",
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#f8f9ff",
+  "enablePullDownRefresh": false,
+  "usingComponents": {
+    "toast": "/components/toast/toast"
+  }
+}

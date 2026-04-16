@@ -25,3 +25,6 @@ yarn.lock
 
 # checkpoint相关
 .checkpoint_log
+
+# 文件相关
+*.md

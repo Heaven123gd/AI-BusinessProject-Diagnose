@@ -1,0 +1,97 @@
+<view class="page-container">
+  <!-- 编辑遮罩层 - 点击外部保存 -->
+  <view class="edit-mask" wx:if="{{isEditingNickname}}" bindtap="confirmSaveNickname"></view>
+
+  <!-- 设置选项 -->
+  <view class="settings-section">
+    <view class="settings-group">
+      <view class="group-title">账户设置</view>
+
+      <!-- 修改头像 -->
+      <button class="setting-item avatar-item" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar" disabled="{{loading}}">
+        <view class="item-left">
+          <text class="item-icon">📷</text>
+          <text class="item-title">修改头像</text>
+        </view>
+        <view class="item-right">
+          <image class="current-avatar" src="{{userInfo.avatarUrl || defaultAvatarUrl}}"></image>
+          <text class="arrow">></text>
+        </view>
+      </button>
+
+      <!-- 修改昵称 -->
+      <view class="setting-item nickname-item" wx:if="{{!isEditingNickname}}">
+        <view class="item-left">
+          <text class="item-icon">👤</text>
+          <text class="item-title">修改昵称</text>
+        </view>
+        <view class="item-right" bindtap="startEditNickname">
+          <text class="item-value">{{userInfo.nickname || '未设置'}}</text>
+          <text class="arrow">></text>
+        </view>
+      </view>
+
+      <!-- 昵称编辑状态 -->
+      <view class="setting-item nickname-item" wx:if="{{isEditingNickname}}">
+        <view class="item-left">
+          <text class="item-icon">👤</text>
+          <text class="item-title">修改昵称</text>
+        </view>
+        <view class="item-right editing">
+          <input
+            class="nickname-input"
+            type="nickname"
+            placeholder="请输入昵称"
+            value="{{tempNickname}}"
+            bindinput="onNicknameInput"
+            bindconfirm="saveNickname"
+            focus="{{isEditingNickname}}"
+            maxlength="20"
+          />
+        </view>
+      </view>
+    </view>
+
+    <view class="settings-group">
+      <view class="group-title">其他</view>
+      <view class="setting-item" bindtap="showAbout">
+        <view class="item-left">
+          <text class="item-icon">ℹ️</text>
+          <text class="item-title">关于我们</text>
+        </view>
+        <view class="item-right">
+          <text class="arrow">></text>
+        </view>
+      </view>
+      <view class="setting-item" bindtap="showFeedback">
+        <view class="item-left">
+          <text class="item-icon">💬</text>
+          <text class="item-title">意见反馈</text>
+        </view>
+        <view class="item-right">
+          <text class="arrow">></text>
+        </view>
+      </view>
+    </view>
+
+    <view class="settings-group">
+      <view class="setting-item logout" bindtap="logout">
+        <view class="item-left">
+          <text class="item-icon">🚪</text>
+          <text class="item-title logout-text">退出登录</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 加载遮罩 -->
+  <view class="loading-mask" wx:if="{{loading}}">
+    <view class="loading-content">
+      <view class="loading-spinner"></view>
+      <text class="loading-text">更新中...</text>
+    </view>
+  </view>
+
+  <!-- Toast组件 -->
+  <toast id="toast"></toast>
+</view>

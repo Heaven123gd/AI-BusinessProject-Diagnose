@@ -1,0 +1,10 @@
+{
+  "name": "md_html_ToPDF",
+  "version": "1.0.0",
+  "description": "将Markdown内容转换为HTML之后再调用PDFShift API转换为PDF报告",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "axios": "^1.6.0"
+  }
+}

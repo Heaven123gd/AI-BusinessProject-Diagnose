@@ -1,0 +1,12 @@
+{
+  "name": "convertToPDF",
+  "version": "1.0.0",
+  "description": "将Markdown内容转换为PDF报告",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "jspdf": "^2.5.1",
+    "markdown-it": "^13.0.2",
+    "pdfkit": "^0.13.0"
+  }
+}

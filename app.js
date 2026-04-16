@@ -24,7 +24,8 @@ try {
     coze: {
       API_URL: 'https://api.coze.cn/v1/workflow/stream_run',
       TOKEN: '', // 请创建 config.env.js 文件并填入实际的 token
-      WORKFLOW_ID: ''
+      WORKFLOW_ID: '',
+      TIMEOUT: 600000 // 默认10分钟超时
     }
   };
 }
@@ -109,8 +110,9 @@ App({
       }
     });
     
-    // 获取用户的openid
-    this._getOpenid();
+    // 启动时不主动检查登录，而是在用户执行操作时才检查
+    // 但如果本地有token，可以后台验证
+    this._checkStoredToken();
   },
   
   // 检查更新
@@ -184,7 +186,7 @@ App({
   checkLoginStatus() {
     try {
       const token = wx.getStorageSync('token')
-      
+      console.log(token)
       // 增加token有效性的初步检查
       if (token && typeof token === 'string' && token.length > 20) {
         // 验证token有效性
@@ -320,18 +322,17 @@ App({
     info('App hidden')
   },
   
-  // 获取用户openid
-  async _getOpenid() {
-    // 如果已经登录并有用户信息，则无需重复获取
-    if (this.globalData.openid) {
-      return;
-    }
-    
-    // 使用login方法同时获取openid
-    this.login((success) => {
-      if (success) {
-        info('登录成功，同时获取到了openid');
+  // 检查本地存储的token（后台验证，不阻塞用户）
+  _checkStoredToken() {
+    try {
+      const token = wx.getStorageSync('token');
+      
+      if (token && typeof token === 'string' && token.length > 20) {
+        // 后台验证token，不影响用户操作
+        this.validateToken(token);
       }
-    });
+    } catch (e) {
+      warn('检查本地token失败', e);
+    }
   }
-}) 
+})

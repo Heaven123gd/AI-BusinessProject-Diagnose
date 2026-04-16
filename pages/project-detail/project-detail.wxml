@@ -1,0 +1,812 @@
+<view class="page-container">
+  <!-- 页面头部 -->
+  <view class="page-header">
+    <view class="header-content">
+      <view class="project-name">{{projectDetail.projectName}}</view>
+      <!-- 查看者身份提示 -->
+      <view class="viewer-badge" wx:if="{{!projectDetail.canEdit}}">
+        <text class="badge-icon">👀</text>
+        <text class="badge-text">查看模式</text>
+      </view>
+      <view class="project-meta">
+        <text class="meta-item">{{projectDetail.fileCount}}个文件</text>
+        <text class="meta-divider">·</text>
+        <text class="meta-item">{{projectDetail.completedAnalysis}}/{{projectDetail.totalAnalysis}}分析</text>
+        <text class="meta-divider">·</text>
+        <text class="meta-item">{{projectDetail.progress}}%完成</text>
+        <view class="refresh-btn" bindtap="refreshProject">🔄</view>
+        <!-- 项目管理按钮 - 仅对自己创建的项目显示 -->
+        <button class="menu-button" wx:if="{{projectDetail.canEdit}}" catch:tap="openProjectMenu" hover-class="menu-button-hover">
+          <text class="menu-icon">⋯</text>
+        </button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 分享权限提示 -->
+  <view class="share-permissions-tip" wx:if="{{sharePermissions}}">
+    <view class="tip-header">
+      <text class="tip-icon">🔒</text>
+      <text class="tip-title">分享内容权限</text>
+    </view>
+    <view class="tip-content">
+      <text class="tip-text">您可以查看：</text>
+      <view class="permission-list">
+        <text class="permission-item" wx:if="{{sharePermissions.hasInfo}}">✅ 项目信息</text>
+        <text class="permission-item" wx:if="{{sharePermissions.hasFiles}}">✅ 项目文档</text>
+        <text class="permission-item" wx:if="{{sharePermissions.hasReports}}">✅ 分析报告</text>
+        <text class="permission-item disabled" wx:if="{{!sharePermissions.hasInfo}}">❌ 项目信息</text>
+        <text class="permission-item disabled" wx:if="{{!sharePermissions.hasFiles}}">❌ 项目文档</text>
+        <text class="permission-item disabled" wx:if="{{!sharePermissions.hasReports}}">❌ 分析报告</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 主要内容区域 -->
+  <view class="main-content">
+    <!-- 项目信息管理区域 -->
+    <view class="project-info-section" wx:if="{{!sharePermissions || sharePermissions.hasInfo}}">
+      <view class="section-header">
+        <view class="section-title">项目信息</view>
+        <view class="section-actions">
+          <view class="section-action" bindtap="toggleEditMode" wx:if="{{!isEditing && projectDetail.canEdit}}">编辑</view>
+          <view class="section-action" bindtap="extractProjectInfoFromAnalysis" wx:if="{{!isEditing && projectDetail.canEdit && projectDetail.analysisStatus.PROJECT_INFO === 'completed'}}">AI提取</view>
+          <view class="edit-actions" wx:if="{{isEditing}}">
+            <view class="section-action save" bindtap="saveProjectInfo">{{saving ? '保存中...' : '保存'}}</view>
+            <view class="section-action cancel" bindtap="cancelEdit">取消</view>
+          </view>
+          <view class="section-action" bindtap="toggleProjectInfoExpand" wx:if="{{!isEditing}}">
+            {{projectInfoExpanded ? '收起' : '展开'}}
+          </view>
+        </view>
+      </view>
+
+      <!-- 项目信息卡片 -->
+      <view class="info-card project-info-card">
+        <!-- 简要信息（始终显示） -->
+        <view class="card-summary" wx:if="{{!isEditing}}">
+          <view class="summary-item">
+            <text class="summary-label">项目名称：</text>
+            <text class="summary-value">{{projectDetail.projectName}}</text>
+          </view>
+          <view class="summary-item" wx:if="{{projectDetail.companyName}}">
+            <text class="summary-label">企业名称：</text>
+            <text class="summary-value">{{projectDetail.companyName}}</text>
+          </view>
+          <view class="summary-item" wx:if="{{projectDetail.contactPerson}}">
+            <text class="summary-label">联系人：</text>
+            <text class="summary-value">{{projectDetail.contactPerson}}</text>
+          </view>
+          <view class="summary-item" wx:if="{{projectDetail.contactPhone}}">
+            <text class="summary-label">联系电话：</text>
+            <text class="summary-value">{{projectDetail.contactPhone}}</text>
+          </view>
+        </view>
+
+        <!-- 详细内容（可展开/收起） -->
+        <view class="card-content {{projectInfoExpanded || isEditing ? 'expanded' : 'collapsed'}}">
+          <!-- 基本信息 -->
+          <view class="info-section">
+            <view class="section-title">基本信息</view>
+
+            <!-- 查看模式 -->
+            <view class="info-grid" wx:if="{{!isEditing}}">
+              <view class="info-item">
+                <view class="info-label">项目名称</view>
+                <view class="info-value">{{projectDetail.projectName || '未填写'}}</view>
+              </view>
+              <view class="info-item">
+                <view class="info-label">企业名称</view>
+                <view class="info-value {{!projectDetail.companyName ? 'empty-value' : ''}}">{{projectDetail.companyName || '未填写'}}</view>
+              </view>
+              <view class="info-item">
+                <view class="info-label">联系人</view>
+                <view class="info-value {{!projectDetail.contactPerson ? 'empty-value' : ''}}">{{projectDetail.contactPerson || '未填写'}}</view>
+              </view>
+              <view class="info-item">
+                <view class="info-label">联系电话</view>
+                <view class="info-value {{!projectDetail.contactPhone ? 'empty-value' : ''}}">{{projectDetail.contactPhone || '未填写'}}</view>
+              </view>
+              <view class="info-item">
+                <view class="info-label">创建人</view>
+                <view class="info-value">{{projectDetail.creatorName || '未知'}}</view>
+              </view>
+              <view class="info-item">
+                <view class="info-label">创建时间</view>
+                <view class="info-value">{{projectDetail.createdAt}}</view>
+              </view>
+              <view class="info-item">
+                <view class="info-label">所属行业</view>
+                <view class="info-value {{!projectDetail.industry ? 'empty-value' : ''}}">{{projectDetail.industry || '未选择'}}</view>
+              </view>
+              <view class="info-item">
+                <view class="info-label">发展阶段</view>
+                <view class="info-value {{!projectDetail.developmentStage ? 'empty-value' : ''}}">{{projectDetail.developmentStage || '未选择'}}</view>
+              </view>
+            </view>
+
+            <!-- 编辑模式 -->
+            <view class="edit-form" wx:if="{{isEditing}}">
+              <view class="form-group">
+                <view class="form-label required">项目名称</view>
+                <input class="form-input"
+                       placeholder="请输入项目名称"
+                       value="{{editData.projectName}}"
+                       bindinput="onEditProjectName"
+                       maxlength="50" />
+                <view class="form-hint">{{editData.projectName ? editData.projectName.length : 0}}/50</view>
+              </view>
+
+              <view class="form-group">
+                <view class="form-label">企业名称</view>
+                <input class="form-input"
+                       placeholder="请输入企业名称"
+                       value="{{editData.companyName}}"
+                       bindinput="onEditCompanyName"
+                       maxlength="50" />
+                <view class="form-hint">{{editData.companyName ? editData.companyName.length : 0}}/50</view>
+              </view>
+
+              <view class="form-group">
+                <view class="form-label required">项目联系人</view>
+                <input class="form-input"
+                       placeholder="请输入项目联系人姓名"
+                       value="{{editData.contactPerson}}"
+                       bindinput="onEditContactPerson"
+                       maxlength="20" />
+                <view class="form-hint">{{editData.contactPerson ? editData.contactPerson.length : 0}}/20</view>
+              </view>
+
+              <view class="form-group">
+                <view class="form-label required">联系电话</view>
+                <input class="form-input"
+                       placeholder="请输入手机号码"
+                       value="{{editData.contactPhone}}"
+                       bindinput="onEditContactPhone"
+                       type="number"
+                       maxlength="11" />
+                <view class="form-hint">请输入11位手机号码</view>
+              </view>
+
+              <view class="form-group">
+                <view class="form-label">创建人</view>
+                <view class="form-readonly">{{projectDetail.creatorName || '未知'}}</view>
+              </view>
+
+              <view class="form-group">
+                <view class="form-label">创建时间</view>
+                <view class="form-readonly">{{projectDetail.createdAt}}</view>
+              </view>
+
+              <view class="form-group">
+                <view class="form-label">所属行业</view>
+                <picker bindchange="onEditIndustryChange" value="{{industryOptions.indexOf(editData.industry)}}" range="{{industryOptions}}">
+                  <view class="picker-input">
+                    <text class="picker-text {{editData.industry ? '' : 'placeholder'}}">{{editData.industry || '请选择所属行业'}}</text>
+                    <text class="picker-arrow">▼</text>
+                  </view>
+                </picker>
+              </view>
+
+              <view class="form-group">
+                <view class="form-label">发展阶段</view>
+                <picker bindchange="onEditStageChange" value="{{stageOptions.indexOf(editData.developmentStage)}}" range="{{stageOptions}}">
+                  <view class="picker-input">
+                    <text class="picker-text {{editData.developmentStage ? '' : 'placeholder'}}">{{editData.developmentStage || '请选择发展阶段'}}</text>
+                    <text class="picker-arrow">▼</text>
+                  </view>
+                </picker>
+              </view>
+            </view>
+          </view>
+
+        <!-- 项目简介 -->
+        <view class="info-section">
+          <view class="section-title">项目简介</view>
+
+          <!-- 查看模式 -->
+          <view class="info-text {{!projectDetail.projectIntro ? 'empty-value' : ''}}" wx:if="{{!isEditing}}">
+            {{projectDetail.projectIntro || '暂无项目简介'}}
+          </view>
+
+          <!-- 编辑模式 -->
+          <view class="form-group" wx:if="{{isEditing}}">
+            <textarea class="form-textarea"
+                      placeholder="请简单描述您的项目（300字以内）"
+                      value="{{editData.projectIntro}}"
+                      bindinput="onEditProjectIntro"
+                      maxlength="300" />
+            <view class="form-hint">{{editData.projectIntro ? editData.projectIntro.length : 0}}/300</view>
+          </view>
+        </view>
+
+        <!-- 项目负责人 -->
+        <view class="info-section">
+          <view class="section-title">项目负责人</view>
+
+          <!-- 查看模式 -->
+          <view class="leaders-list" wx:if="{{!isEditing}}">
+            <view wx:if="{{projectDetail.projectLeaders && projectDetail.projectLeaders.length > 0}}">
+              <view class="leader-item" wx:for="{{projectDetail.projectLeaders}}" wx:key="index" wx:if="{{item.name}}">
+                <view class="leader-name">{{item.name}}</view>
+                <view class="leader-details">
+                  <text wx:if="{{item.education}}">{{item.education}}</text>
+                  <text wx:if="{{item.education && item.experience}}"> · </text>
+                  <text wx:if="{{item.experience}}">{{item.experience}}</text>
+                </view>
+              </view>
+            </view>
+            <view class="empty-leaders empty-value" wx:else>
+              暂无项目负责人信息
+            </view>
+          </view>
+
+          <!-- 编辑模式 -->
+          <view class="edit-leaders" wx:if="{{isEditing}}">
+            <view class="leader-edit-item" wx:for="{{editData.projectLeaders}}" wx:key="index">
+              <view class="leader-header">
+                <text class="leader-title">负责人 {{index + 1}}</text>
+                <view class="leader-actions" wx:if="{{editData.projectLeaders.length > 1}}">
+                  <text class="remove-btn" bindtap="removeEditLeader" data-index="{{index}}">删除</text>
+                </view>
+              </view>
+
+              <view class="form-group">
+                <view class="form-label">姓名</view>
+                <input class="form-input"
+                       placeholder="请输入姓名"
+                       value="{{item.name}}"
+                       bindinput="onEditLeaderName"
+                       data-index="{{index}}"
+                       maxlength="20" />
+              </view>
+
+              <view class="form-group">
+                <view class="form-label">学历及高校</view>
+                <input class="form-input"
+                       placeholder="如：硕士研究生，清华大学"
+                       value="{{item.education}}"
+                       bindinput="onEditLeaderEducation"
+                       data-index="{{index}}"
+                       maxlength="50" />
+              </view>
+
+              <view class="form-group">
+                <view class="form-label">履历及单位</view>
+                <textarea class="form-textarea"
+                          placeholder="请简述工作履历和所在单位"
+                          value="{{item.experience}}"
+                          bindinput="onEditLeaderExperience"
+                          data-index="{{index}}"
+                          maxlength="200" />
+                <view class="form-hint">{{item.experience ? item.experience.length : 0}}/200</view>
+              </view>
+            </view>
+
+            <view class="add-leader-btn" bindtap="addEditLeader">
+              <text class="add-icon">+</text>
+              <text>添加项目负责人</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 项目详情 -->
+        <view class="info-section">
+          <view class="section-title">项目详情</view>
+
+          <!-- 查看模式 -->
+          <view class="detail-items" wx:if="{{!isEditing}}">
+            <view class="detail-item">
+              <view class="detail-label">核心技术</view>
+              <view class="detail-text {{!projectDetail.coretech ? 'empty-value' : ''}}">{{projectDetail.coretech || '暂无核心技术描述'}}</view>
+            </view>
+            <view class="detail-item">
+              <view class="detail-label">产品与服务</view>
+              <view class="detail-text {{!projectDetail.productService ? 'empty-value' : ''}}">{{projectDetail.productService || '暂无产品与服务描述'}}</view>
+            </view>
+            <view class="detail-item">
+              <view class="detail-label">主要客户</view>
+              <view class="detail-text {{!projectDetail.mainCustomers ? 'empty-value' : ''}}">{{projectDetail.mainCustomers || '暂无主要客户描述'}}</view>
+            </view>
+            <view class="detail-item">
+              <view class="detail-label">发展现状</view>
+              <view class="detail-text {{!projectDetail.developmentStatus ? 'empty-value' : ''}}">{{projectDetail.developmentStatus || '暂无发展现状描述'}}</view>
+            </view>
+          </view>
+
+          <!-- 编辑模式 -->
+          <view class="edit-details" wx:if="{{isEditing}}">
+            <view class="form-group">
+              <view class="form-label">核心技术</view>
+              <textarea class="form-textarea"
+                        placeholder="请描述项目的核心技术（300字以内）"
+                        value="{{editData.coretech}}"
+                        bindinput="onEditCoretech"
+                        maxlength="300" />
+              <view class="form-hint">{{editData.coretech ? editData.coretech.length : 0}}/300</view>
+            </view>
+
+            <view class="form-group">
+              <view class="form-label">产品与服务</view>
+              <textarea class="form-textarea"
+                        placeholder="请描述项目的产品与服务（300字以内）"
+                        value="{{editData.productService}}"
+                        bindinput="onEditProductService"
+                        maxlength="300" />
+              <view class="form-hint">{{editData.productService ? editData.productService.length : 0}}/300</view>
+            </view>
+
+            <view class="form-group">
+              <view class="form-label">主要客户</view>
+              <textarea class="form-textarea"
+                        placeholder="请描述项目的主要客户群体（300字以内）"
+                        value="{{editData.mainCustomers}}"
+                        bindinput="onEditMainCustomers"
+                        maxlength="300" />
+              <view class="form-hint">{{editData.mainCustomers ? editData.mainCustomers.length : 0}}/300</view>
+            </view>
+
+            <view class="form-group">
+              <view class="form-label">发展现状</view>
+              <textarea class="form-textarea"
+                        placeholder="请描述项目的发展现状（300字以内）"
+                        value="{{editData.developmentStatus}}"
+                        bindinput="onEditDevelopmentStatus"
+                        maxlength="300" />
+              <view class="form-hint">{{editData.developmentStatus ? editData.developmentStatus.length : 0}}/300</view>
+            </view>
+          </view>
+        </view>
+
+
+        </view>
+      </view>
+    </view>
+
+    <!-- 项目文档管理区域 -->
+    <view class="documents-section" wx:if="{{!sharePermissions || sharePermissions.hasFiles}}">
+      <view class="section-header">
+        <view class="section-title">项目文档</view>
+        <view class="section-action" bindtap="addFile" wx:if="{{projectDetail.files && projectDetail.files.length > 0 && projectDetail.canEdit}}">添加文档</view>
+      </view>
+
+      <!-- 文档列表 -->
+      <view class="document-list" wx:if="{{projectDetail.files && projectDetail.files.length > 0}}">
+        <view class="document-item" wx:for="{{projectDetail.files}}" wx:key="id" bindtap="previewFile" data-file="{{item}}">
+          <view class="doc-icon">
+            <text class="icon-text">📄</text>
+          </view>
+          <view class="doc-info">
+            <view class="doc-name">{{item.fileName}}</view>
+            <view class="doc-meta">
+              <text class="meta-item">{{item.fileSize}}</text>
+              <text class="meta-divider">·</text>
+              <text class="meta-item">{{item.uploadDate}}</text>
+            </view>
+          </view>
+          <view class="doc-actions" wx:if="{{projectDetail.canEdit}}" catchtap="stopPropagation">
+            <view class="action-btn small danger" bindtap="deleteFile" data-id="{{item.id}}">删除</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 空文档状态 -->
+      <view class="empty-documents" wx:if="{{!projectDetail.files || projectDetail.files.length === 0}}">
+        <view class="empty-icon">📄</view>
+        <view class="empty-title">开始您的项目分析</view>
+        <view class="empty-desc">上传商业计划书文档，AI将为您生成专业的分析报告</view>
+        <view class="analysis-preview">
+          <view class="preview-item">📋 商业计划书</view>
+          <view class="preview-item">🔍 诊断报告</view>
+        </view>
+        <button class="upload-btn primary" bindtap="addFile" wx:if="{{projectDetail.canEdit}}">
+          <text class="btn-icon">📤</text>
+          <text class="btn-text">立即上传文档</text>
+        </button>
+        <view class="view-only-tip" wx:if="{{!projectDetail.canEdit}}">
+          <text class="tip-icon">👀</text>
+          <text class="tip-text">您正在查看他人分享的项目</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 分析报告区域 -->
+    <view class="reports-section" wx:if="{{!sharePermissions || sharePermissions.hasReports}}">
+      <view class="section-header">
+        <view class="section-title">分析报告</view>
+      </view>
+
+      <!-- 无文档时的分析提示 -->
+      <view class="no-docs-tip" wx:if="{{!projectDetail.files || projectDetail.files.length === 0}}">
+        <view class="tip-icon">⚠️</view>
+        <view class="tip-text" wx:if="{{projectDetail.canEdit}}">请先上传文档后再开始分析</view>
+        <view class="tip-text" wx:if="{{!projectDetail.canEdit}}">项目创建者尚未上传文档</view>
+      </view>
+
+      <view class="reports-grid">
+        <view class="report-card"
+              wx:for="{{analysisTypes}}"
+              wx:key="type">
+          <view class="card-header">
+            <view class="report-icon">
+              <text class="icon-text">{{item.icon}}</text>
+            </view>
+          </view>
+
+          <view class="card-content">
+            <view class="report-title">{{item.title}}</view>
+            <view class="report-desc">{{item.description}}</view>
+          </view>
+
+          <view class="card-footer">
+            <!-- 编辑者模式：显示双按钮 -->
+            <view class="action-buttons" wx:if="{{projectDetail.canEdit}}">
+              <button class="action-btn start-analysis" bindtap="handleStartAnalysis" data-type="{{item.type}}">
+                <text class="btn-text">开始分析</text>
+              </button>
+              <button class="action-btn view-reports enabled"
+                      bindtap="handleViewReports"
+                      data-type="{{item.type}}">
+                <text class="btn-text">查看报告</text>
+                <text class="report-count" wx:if="{{item.reports.length > 0}}">({{item.reports.length}})</text>
+              </button>
+            </view>
+
+            <!-- 查看者模式：只显示查看报告按钮 -->
+            <view class="action-buttons view-only-mode" wx:if="{{!projectDetail.canEdit}}">
+              <button class="action-btn view-reports enabled"
+                      bindtap="handleViewReports"
+                      data-type="{{item.type}}">
+                <text class="btn-text">查看报告</text>
+                <text class="report-count" wx:if="{{item.reports.length > 0}}">({{item.reports.length}})</text>
+              </button>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+
+  </view>
+
+  <!-- 项目操作菜单 -->
+  <view class="action-menu" wx:if="{{showActionMenu && projectDetail.canEdit}}">
+    <view class="menu-mask" bindtap="hideActionMenu"></view>
+    <view class="menu-content">
+      <view class="menu-item" bindtap="editProject">
+        <text class="menu-icon">✏️</text>
+        <text class="menu-text">编辑项目</text>
+      </view>
+      <view class="menu-item danger" bindtap="deleteProject">
+        <text class="menu-icon">🗑️</text>
+        <text class="menu-text">删除项目</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 加载状态 -->
+  <view class="loading-overlay" wx:if="{{loading}}">
+    <view class="loading-content">
+      <view class="loading-spinner"></view>
+      <view class="loading-text">{{loadingText}}</view>
+    </view>
+  </view>
+
+  <!-- 文档选择弹窗 -->
+  <view class="document-selector-modal" wx:if="{{showDocumentSelector}}">
+    <!-- 遮罩层 -->
+    <view class="modal-overlay" bindtap="hideDocumentSelector"></view>
+
+    <!-- 弹窗内容 -->
+    <view class="modal-content">
+      <!-- 弹窗头部 -->
+      <view class="modal-header">
+        <view class="modal-title">{{documentSelectorTitle}}</view>
+        <view class="modal-close" bindtap="hideDocumentSelector">
+          <text class="close-icon">✕</text>
+        </view>
+      </view>
+
+      <!-- 文档列表 -->
+      <view class="document-list">
+        <view class="document-item {{multiSelectMode && item.isSelected ? 'selected' : ''}}"
+              wx:for="{{projectDetail.files}}"
+              wx:key="id"
+              data-file-id="{{item.id}}"
+              data-file-name="{{item.fileName}}"
+              data-file-size="{{item.fileSize}}"
+              bindtap="selectDocumentForAnalysis">
+
+          <!-- 多选模式的选择框 -->
+          <view class="selection-checkbox" wx:if="{{multiSelectMode}}">
+            <view class="checkbox {{item.isSelected ? 'checked' : ''}}">
+              <view class="checkbox-inner {{item.isSelected ? 'checked' : ''}}">
+                <view class="checkbox-check {{item.isSelected ? 'show' : ''}}">✓</view>
+              </view>
+            </view>
+          </view>
+
+          <!-- 文档图标 -->
+          <view class="document-icon">
+            <text class="file-emoji">{{item.fileName.includes('.pdf') ? '📄' : '📝'}}</text>
+          </view>
+
+          <!-- 文档信息 -->
+          <view class="document-info">
+            <view class="document-name">{{item.fileName}}</view>
+            <view class="document-meta">
+              <text class="file-size">{{item.fileSize || '未知大小'}}</text>
+              <text class="upload-time">{{item.uploadTime || ''}}</text>
+            </view>
+          </view>
+
+          <!-- 分析状态 -->
+          <view class="analysis-status" wx:if="{{!multiSelectMode}}">
+            <view class="status-badge {{documentAnalysisStatus[item.id][selectedAnalysisType] || 'NOT_STARTED'}}">
+              <text class="status-text">
+                {{documentAnalysisStatus[item.id] && documentAnalysisStatus[item.id][selectedAnalysisType] === 'completed' ? '已完成' :
+                  documentAnalysisStatus[item.id] && documentAnalysisStatus[item.id][selectedAnalysisType] === 'IN_PROGRESS' ? '分析中' :
+                  documentAnalysisStatus[item.id] && documentAnalysisStatus[item.id][selectedAnalysisType] === 'failed' ? '失败' : '未分析'}}
+              </text>
+            </view>
+          </view>
+
+          <!-- 选择指示器（单选模式） -->
+          <view class="select-indicator" wx:if="{{!multiSelectMode}}">
+            <text class="arrow-icon">→</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 底部操作区域 -->
+      <view class="modal-footer">
+        <!-- 单选模式提示 -->
+        <text class="tip-text" wx:if="{{!multiSelectMode}}">选择要分析的文档</text>
+
+        <!-- 多选模式操作 -->
+        <view class="multi-select-actions" wx:if="{{multiSelectMode}}">
+          <view class="selection-info">
+            <text class="selected-count">已选择 {{selectedFileIds.length}} 个文档</text>
+          </view>
+          <view class="action-buttons">
+            <button class="cancel-btn" bindtap="hideDocumentSelector">取消</button>
+            <button class="confirm-btn {{selectedFileIds.length > 0 ? 'enabled' : 'disabled'}}"
+                    bindtap="startMultiDocumentAnalysis"
+                    disabled="{{selectedFileIds.length === 0}}">
+              开始分析
+            </button>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 报告选择弹窗 -->
+  <view class="report-selector-modal" wx:if="{{showReportSelector}}" bindtap="hideReportSelector">
+    <view class="modal-content" catchtap="stopPropagation">
+      <view class="modal-header">
+        <text class="modal-title">{{reportSelectorTitle}}</text>
+        <view class="close-btn" bindtap="hideReportSelector">×</view>
+      </view>
+
+      <!-- 报告列表 -->
+      <view class="report-list">
+        <block wx:for="{{selectedReports}}" wx:key="id">
+          <view class="report-item">
+
+            <!-- 报告内容 (可点击查看) -->
+            <view class="report-content" data-report-index="{{index}}" bindtap="selectReportToView">
+              <!-- 时间行 -->
+              <view class="report-header">
+                <text class="report-time">{{item.completedAt || '未知时间'}}</text>
+              </view>
+
+              <!-- 文档信息行 -->
+              <view class="document-info">
+                <view class="file-tags">
+                  <text class="file-tag" wx:for="{{item.fileNames}}" wx:for-item="fileName" wx:key="*this" wx:if="{{fileName && fileName !== 'undefined'}}">
+                    {{fileName || '未知文件'}}
+                  </text>
+                </view>
+              </view>
+            </view>
+
+            <!-- 操作按钮区域 -->
+            <view class="report-actions">
+              <!-- 查看按钮 -->
+              <view class="action-btn view-btn" data-report-index="{{index}}" bindtap="selectReportToView">
+                <text class="btn-text">查看</text>
+              </view>
+
+              <!-- PDF下载按钮 -->
+              <view class="action-btn pdf-btn {{item.hasPDF ? 'has-pdf' : 'no-pdf'}}"
+                    data-report-index="{{index}}"
+                    data-analysis-id="{{item.id}}"
+                    catchtap="downloadPDFReport"
+                    wx:if="{{item.hasPDF}}">
+                <text class="btn-text">PDF</text>
+              </view>
+
+              <!-- 删除按钮 -->
+              <view class="action-btn delete-btn" data-report-index="{{index}}" data-report-id="{{item.id}}" catchtap="deleteReport">
+                <text class="btn-icon">🗑️</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 分割线 (除了最后一项) -->
+          <view class="report-divider" wx:if="{{index < selectedReports.length - 1}}"></view>
+        </block>
+
+        <!-- 空状态 -->
+        <view class="empty-reports" wx:if="{{!selectedReports || selectedReports.length === 0}}">
+          <view class="empty-icon">📄</view>
+          <view class="empty-text">暂无分析报告</view>
+          <view class="empty-tip">点击"开始分析"按钮创建新的分析报告</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 项目管理菜单弹窗 -->
+  <view class="menu-popup-mask" wx:if="{{showMenuPopup}}" bindtap="closeProjectMenu"></view>
+  <view class="menu-popup" wx:if="{{showMenuPopup}}" style="top: {{menuPopupPosition.top}}px; left: {{menuPopupPosition.left}}px;">
+    <view class="menu-item" catch:tap="onMenuShare">
+      <view class="menu-item-text">分享</view>
+    </view>
+    <view class="menu-item" catch:tap="onMenuToggleCollect">
+      <view class="menu-item-text">{{menuPopupProject.collected ? '取消收藏' : '收藏'}}</view>
+    </view>
+    <view class="menu-item delete-item" catch:tap="onMenuDelete">
+      <view class="menu-item-text">删除</view>
+    </view>
+  </view>
+
+  <!-- 分享内容选择弹窗 -->
+  <view class="share-selector-overlay" wx:if="{{showShareContentSelector}}" bindtap="closeShareContentSelector">
+    <view class="share-selector-modal slide-up" catch:tap="stopPropagation">
+      <view class="selector-header">
+        <view class="selector-title">选择分享内容</view>
+        <view class="selector-close" bindtap="closeShareContentSelector">✕</view>
+      </view>
+
+      <view class="share-content-list">
+        <!-- 全选选项 -->
+        <view class="share-content-item select-all-item" bindtap="toggleSelectAll">
+          <view class="checkbox {{isAllSelected ? 'checked' : ''}}">
+            <view class="checkbox-inner {{isAllSelected ? 'checked' : ''}}">
+              <view class="checkbox-check {{isAllSelected ? 'show' : ''}}">✓</view>
+            </view>
+          </view>
+          <view class="content-info">
+            <view class="content-title">全选</view>
+            <view class="content-desc">选择所有分享内容</view>
+          </view>
+        </view>
+
+        <!-- 分隔线 -->
+        <view class="divider"></view>
+
+        <view class="share-content-item" bindtap="toggleShareContent" data-type="includeProjectInfo">
+          <view class="checkbox {{selectedShareContent.includeProjectInfo ? 'checked' : ''}}">
+            <view class="checkbox-inner {{selectedShareContent.includeProjectInfo ? 'checked' : ''}}">
+              <view class="checkbox-check {{selectedShareContent.includeProjectInfo ? 'show' : ''}}">✓</view>
+            </view>
+          </view>
+          <view class="content-info">
+            <view class="content-title">项目信息</view>
+            <view class="content-desc">包括项目名称、简介、行业等基本信息</view>
+          </view>
+        </view>
+
+        <view class="share-content-item" bindtap="toggleShareContent" data-type="includeDocuments">
+          <view class="checkbox {{selectedShareContent.includeDocuments ? 'checked' : ''}}">
+            <view class="checkbox-inner {{selectedShareContent.includeDocuments ? 'checked' : ''}}">
+              <view class="checkbox-check {{selectedShareContent.includeDocuments ? 'show' : ''}}">✓</view>
+            </view>
+          </view>
+          <view class="content-info">
+            <view class="content-title">项目文档</view>
+            <view class="content-desc">包括已上传的商业计划书等文档</view>
+          </view>
+        </view>
+
+        <view class="share-content-item" bindtap="toggleShareContent" data-type="includeReports">
+          <view class="checkbox {{selectedShareContent.includeReports ? 'checked' : ''}}">
+            <view class="checkbox-inner {{selectedShareContent.includeReports ? 'checked' : ''}}">
+              <view class="checkbox-check {{selectedShareContent.includeReports ? 'show' : ''}}">✓</view>
+            </view>
+          </view>
+          <view class="content-info">
+            <view class="content-title">分析报告</view>
+            <view class="content-desc">包括已完成的分析报告</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="selector-footer">
+        <button class="selector-btn cancel-btn" bindtap="closeShareContentSelector">取消</button>
+        <button class="selector-btn confirm-btn" bindtap="goToFriendSelector">下一步</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 好友选择弹窗 -->
+  <view class="share-selector-overlay" wx:if="{{showFriendSelector}}" bindtap="closeFriendSelector">
+    <view class="share-selector-modal slide-up" catch:tap="stopPropagation">
+      <view class="selector-header">
+        <view class="selector-title">选择分享对象</view>
+        <view class="selector-close" bindtap="closeFriendSelector">✕</view>
+      </view>
+
+      <!-- 分享到微信按钮 -->
+      <view class="wechat-share-section">
+        <button class="wechat-share-btn" open-type="share">
+          <text class="wechat-text">💬 分享到微信</text>
+        </button>
+      </view>
+
+      <!-- 好友列表 -->
+      <view class="friend-list-section">
+        <view class="section-title-row">
+          <view class="section-title">好友列表</view>
+          <view class="refresh-btn" bindtap="refreshFriendList">
+            <text class="refresh-icon {{loadingFriends ? 'rotating' : ''}}">🔄</text>
+            <text class="refresh-text">更新</text>
+          </view>
+        </view>
+
+        <!-- 加载状态 -->
+        <view class="loading-state" wx:if="{{loadingFriends}}">
+          <view class="loading-spinner"></view>
+          <view class="loading-text">加载中...</view>
+        </view>
+
+        <!-- 好友列表 -->
+        <scroll-view class="friend-list" scroll-y="true" wx:if="{{!loadingFriends && friendList.length > 0}}">
+          <view class="friend-item" wx:for="{{friendList}}" wx:key="openid" bindtap="toggleFriendSelection" data-openid="{{item.openid}}" data-index="{{index}}">
+            <view class="checkbox {{selectedFriendsMap[item.openid] ? 'checked' : ''}}">
+              <view class="checkbox-inner {{selectedFriendsMap[item.openid] ? 'checked' : ''}}">
+                <view class="checkbox-check {{selectedFriendsMap[item.openid] ? 'show' : ''}}">✓</view>
+              </view>
+            </view>
+            <image class="friend-avatar" src="{{item.avatarUrl || '/assets/images/default-avatar.jpg'}}" mode="aspectFill" binderror="onAvatarError" data-index="{{index}}"></image>
+            <view class="friend-info">
+              <view class="friend-name">{{item.nickname || '未知用户'}}</view>
+              <view class="friend-share-count">已分享{{item.totalShareCount || item.shareCount || 0}}次</view>
+            </view>
+          </view>
+        </scroll-view>
+
+        <!-- 空状态 -->
+        <view class="empty-friend-state" wx:if="{{!loadingFriends && friendList.length === 0}}">
+          <view class="empty-icon">👥</view>
+          <view class="empty-text">暂无好友</view>
+          <view class="empty-desc">可通过"分享到微信"分享给新朋友</view>
+        </view>
+      </view>
+
+      <view class="selector-footer">
+        <button class="selector-btn cancel-btn" bindtap="backToContentSelector">返回</button>
+        <button class="selector-btn confirm-btn" bindtap="confirmShare">确认分享</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 用户登录面板 -->
+  <view class="login-panel-mask" wx:if="{{showLoginPanel}}" bindtap="hideLoginPanel"></view>
+  <view class="login-panel" wx:if="{{showLoginPanel}}">
+    <view class="login-panel-header">
+      <view class="login-panel-title">用户登录</view>
+      <view class="login-panel-close" bindtap="hideLoginPanel">×</view>
+    </view>
+    <view class="login-panel-content">
+      <image src="/assets/images/logo.jpeg" class="login-logo" mode="aspectFit"></image>
+      <view class="login-desc">登录后查看分享的项目详情</view>
+      <button class="login-btn" bindtap="handleLogin" loading="{{loginLoading}}">微信快捷登录</button>
+    </view>
+  </view>
+
+  <!-- Toast组件 -->
+  <toast id="toast"></toast>
+</view>

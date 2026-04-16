@@ -4,12 +4,14 @@
     "pages/user/user",
     "pages/upload/upload",
     "pages/analysis-result/analysis-result",
-    "pages/history/history"
+    "pages/history/history",
+    "pages/project-detail/project-detail",
+    "pages/settings/settings"
   ],
   "window": {
     "backgroundTextStyle": "light",
     "navigationBarBackgroundColor": "#fff",
-    "navigationBarTitleText": "BP诸葛",
+    "navigationBarTitleText": "因维科创小助手",
     "navigationBarTextStyle": "black"
   },
   "tabBar": {
@@ -25,10 +27,10 @@
         "selectedIconPath": "assets/tabbar/home-active.png"
       },
       {
-        "pagePath": "pages/upload/upload",
-        "text": "上传",
-        "iconPath": "assets/tabbar/upload.png",
-        "selectedIconPath": "assets/tabbar/upload-active.png"
+        "pagePath": "pages/history/history",
+        "text": "项目",
+        "iconPath": "assets/tabbar/history.png",
+        "selectedIconPath": "assets/tabbar/history-active.png"
       },
       {
         "pagePath": "pages/user/user",

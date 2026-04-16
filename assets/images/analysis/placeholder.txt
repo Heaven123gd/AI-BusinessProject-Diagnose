@@ -1,0 +1,7 @@
+This folder contains analysis type icons for the upload page.
+
+Icons needed:
+- project-info.png (项目信息表)
+- project-summary.png (项目简介)
+- business-plan.png (商业计划书)
+- diagnosis-report.png (项目诊断报告)

@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.0",
   "info": {
-    "title": "BP小诸葛 API",
+    "title": "因维科创小助手 API",
     "description": "商业计划书AI分析小程序API接口文档",
     "version": "1.0.0",
     "contact": {

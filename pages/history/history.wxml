@@ -1,115 +1,272 @@
- <!--pages/history/history.wxml-->
-<view class="history-container">
-  <!-- 顶部标题栏 -->
-  <view class="history-header">
-    <view class="header-title">分析记录</view>
-    <view class="header-action" wx:if="{{!isSelecting && analysisList.length > 0}}" bindtap="enableSelectMode">
-      <view class="action-btn">管理</view>
-    </view>
-    <view class="header-action" wx:if="{{isSelecting}}" bindtap="cancelSelectMode">
-      <view class="action-btn">取消</view>
+<!--pages/history/history.wxml-->
+<view class="page-container">
+  <!-- 页面头部 -->
+  <view class="page-header">
+    <view class="header-content">
+      <view class="header-title">项目列表</view>
+      <view class="header-subtitle">管理您的商业计划书项目</view>
     </view>
   </view>
-  
-  <!-- 选择模式工具栏 -->
-  <view class="select-toolbar" wx:if="{{isSelecting}}">
-    <view class="toolbar-item {{selectedItems.length === analysisList.length ? 'active' : ''}}" bindtap="toggleSelectAll">
-      <text>全选</text>
-      <text class="select-count" wx:if="{{selectedItems.length > 0}}">已选 {{selectedItems.length}}/{{analysisList.length}}</text>
-    </view>
-    <view class="toolbar-item delete-btn {{selectedItems.length === 0 ? 'disabled' : ''}}" bindtap="deleteSelected">
-      <text>删除</text>
-    </view>
-  </view>
-  
-  <!-- 记录列表 -->
-  <scroll-view class="analysis-list" scroll-y="true" lower-threshold="50" bindscrolltolower="loadMore" enable-back-to-top="true" wx:if="{{analysisList.length > 0}}">
-    <view class="analysis-item {{isSelecting ? 'selecting' : ''}} {{item.isSelected ? 'item-selected' : ''}}" wx:for="{{analysisList}}" wx:key="id" data-id="{{item.id}}" bindtap="viewAnalysisDetail">
-      <!-- 选择框 -->
-      <view class="checkbox {{item.isSelected || selectedItems.includes(item.id) ? 'checked' : ''}}" 
-        wx:if="{{isSelecting}}" 
-        catch:tap="toggleSelectItem" 
-        data-id="{{item.id}}"
-        style="width: 48rpx; height: 48rpx; border-width: 2rpx;">
-        <view class="inner" style="opacity: {{item.isSelected || selectedItems.includes(item.id) ? 1 : 0}};"></view>
+
+  <!-- 标签页切换 -->
+  <view class="tab-container">
+    <view class="tab-bar">
+      <view class="tab-item {{currentTab === 'own' ? 'active' : ''}}" bindtap="switchTab" data-tab="own">
+        <text class="tab-text">创建的项目</text>
+        <view class="tab-indicator" wx:if="{{currentTab === 'own'}}"></view>
       </view>
-      
-      <!-- 文件信息 -->
-      <view class="item-content">
-        <view class="file-info">
-          <view class="file-name">{{item.fileName}}</view>
-          <view class="file-meta">
-            <text class="file-size">{{item.fileSize}}</text>
-            <text class="dot">·</text>
-            <text class="analysis-time">{{item.analysisDate}}</text>
-          </view>
-        </view>
-        
-        <!-- 评分展示 -->
-        <view class="score-container">
-          <!-- 只有当状态为已完成时才显示分数 -->
-          <block wx:if="{{item.status === 'COMPLETED'}}">
-            <view class="score">{{item.score || 0}}分</view>
-          </block>
-          <!-- 如果状态为处理中，显示处理中的标识 -->
-          <block wx:elif="{{item.status === 'PROCESSING'}}">
-            <view class="status-tag processing">处理中</view>
-          </block>
-          <!-- 如果状态为失败，显示失败标识 -->
-          <block wx:elif="{{item.status === 'FAILED'}}">
-            <view class="status-tag failed">分析失败</view>
-          </block>
-          <!-- 如果状态为尚未分析，显示未分析标识 -->
-          <block wx:elif="{{item.status === 'NOT_ANALYZED'}}">
-            <view class="status-tag not-analyzed">未分析</view>
-          </block>
-        </view>
-        
-        <!-- 操作按钮 -->
-        <view class="action-buttons" wx:if="{{!isSelecting}}">
-          <!-- 预览按钮 -->
-          <view class="preview-icon" catchtap="previewFile" data-id="{{item.id}}">
-            <view class="icon-inner preview">
-              <view class="p-line p-line1"></view>
-              <view class="p-line p-line2"></view>
-              <view class="p-line p-line3"></view>
+      <view class="tab-item {{currentTab === 'shared' ? 'active' : ''}}" bindtap="switchTab" data-tab="shared">
+        <text class="tab-text">查看的项目</text>
+        <view class="tab-indicator" wx:if="{{currentTab === 'shared'}}"></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 搜索框 -->
+  <view class="search-container" wx:if="{{currentProjectList.length > 0}}">
+    <view class="search-box">
+      <view class="search-icon">🔍</view>
+      <input class="search-input"
+             placeholder="搜索项目名称..."
+             value="{{searchKeyword}}"
+             bindinput="onSearchInput"
+             confirm-type="search" />
+      <view class="clear-icon {{searchKeyword ? 'show' : ''}}" bindtap="clearSearch">✕</view>
+    </view>
+  </view>
+
+  <!-- 主要内容区域 -->
+  <view class="main-content">
+    <!-- 搜索结果提示 -->
+    <view class="search-result-tip" wx:if="{{isSearching}}">
+      <text class="tip-text">找到 {{currentProjectList.length}} 个项目</text>
+      <text class="tip-keyword">"{{searchKeyword}}"</text>
+    </view>
+
+    <!-- 项目列表 -->
+    <scroll-view class="project-list" scroll-y="true" lower-threshold="50" bindscrolltolower="loadMore" enable-back-to-top="true" wx:if="{{currentProjectList.length > 0}}">
+      <view class="project-item" wx:for="{{currentProjectList}}" wx:key="id" data-id="{{item.id}}" bindtap="viewProjectDetail">
+        <!-- 项目信息 -->
+        <view class="item-content">
+          <view class="project-info">
+            <view class="project-name">{{item.projectName}}</view>
+            <view class="project-desc" wx:if="{{item.description}}">{{item.description}}</view>
+            <view class="project-meta">
+              <text class="meta-item">{{item.fileCount}}个文件</text>
+              <text class="meta-divider">·</text>
+              <text class="meta-item">{{item.completedAnalysis}}/2分析</text>
+              <text class="meta-divider">·</text>
+              <text class="meta-item">{{item.createdAt}}</text>
+              <!-- 分享标签 -->
+              <view class="shared-tag" wx:if="{{item.isSharedProject}}">来自分享</view>
+              <!-- 收藏标签（仅显示，不可交互） -->
+              <text class="collect-icon" wx:if="{{item.collected}}">🌟</text>
             </view>
           </view>
-          
-          <!-- 删除按钮 -->
-          <view class="delete-icon" catchtap="deleteAnalysis" data-id="{{item.id}}">
-            <view class="icon-inner">
-              <view class="line line1"></view>
-              <view class="line line2"></view>
-            </view>
+
+          <!-- 三点菜单按钮 -->
+          <view class="menu-button-container">
+            <button class="menu-button" catch:tap="openProjectMenu" data-id="{{item.id}}" hover-class="menu-button-hover">
+              <text class="menu-icon">⋯</text>
+            </button>
           </view>
         </view>
       </view>
-    </view>
-    
+    </scroll-view>
+
     <!-- 加载更多提示 -->
-    <view class="load-more" wx:if="{{hasMore && !loading}}">
+    <view class="load-more" wx:if="{{hasMore && !loading && currentProjectList.length > 0}}">
       <view class="load-more-text" bindtap="loadMore">加载更多</view>
     </view>
-    <view class="load-more" wx:if="{{!hasMore && analysisList.length > 0}}">
+    <view class="load-more" wx:if="{{!hasMore && currentProjectList.length > 0}}">
       <view class="load-more-text">已经到底啦</view>
     </view>
     <view class="load-more loading" wx:if="{{loading}}">
-      <view class="loading-icon"></view>
+      <view class="loading-spinner"></view>
       <view class="load-more-text">加载中...</view>
     </view>
-  </scroll-view>
-  
-  <!-- 空状态展示 -->
-  <view class="empty-state" wx:if="{{!loading && analysisList.length === 0}}">
-    <view class="empty-icon"></view>
-    <view class="empty-text">暂无分析记录</view>
-    <view class="empty-action" bindtap="navigateToUpload">去上传BP</view>
+
+    <!-- 搜索无结果状态 -->
+    <view class="empty-state" wx:if="{{!loading && isSearching && filteredProjectList.length === 0 && projectList.length > 0}}">
+      <view class="empty-icon">🔍</view>
+      <view class="empty-title">未找到相关项目</view>
+      <view class="empty-desc">尝试使用其他关键词搜索</view>
+      <button class="clear-search-btn" bindtap="clearSearch">
+        <text class="btn-text">清空搜索</text>
+      </button>
+    </view>
+
+    <!-- 空状态展示 - 创建的项目 -->
+    <view class="empty-state" wx:if="{{!loading && currentTab === 'own' && projectList.length === 0}}">
+      <view class="empty-icon">📁</view>
+      <view class="empty-title">还没有项目</view>
+      <view class="empty-desc">创建您的第一个项目，开始分析商业计划书</view>
+      <button class="create-project-btn" bindtap="createProject">
+        <text class="btn-icon">+</text>
+        <text class="btn-text">创建项目</text>
+      </button>
+    </view>
+
+    <!-- 空状态展示 - 查看的项目 -->
+    <view class="empty-state" wx:if="{{!loading && currentTab === 'shared' && sharedProjectList.length === 0}}">
+      <view class="empty-icon">👥</view>
+      <view class="empty-title">还没有查看的项目</view>
+      <view class="empty-desc">当其他人分享项目给您时，这里会显示相关项目</view>
+    </view>
+
+    <!-- 首次加载中 -->
+    <view class="loading-state" wx:if="{{loading && projectList.length === 0}}">
+      <view class="loading-spinner"></view>
+      <view class="loading-text">加载中...</view>
+    </view>
   </view>
-  
-  <!-- 首次加载中 -->
-  <view class="loading-state" wx:if="{{loading && analysisList.length === 0}}">
-    <view class="loading-icon"></view>
-    <view class="loading-text">加载中...</view>
+
+  <!-- 三点菜单弹窗 -->
+  <view class="menu-popup-mask" wx:if="{{showMenuPopup}}" bindtap="closeProjectMenu"></view>
+  <view class="menu-popup" wx:if="{{showMenuPopup}}" style="top: {{menuPopupPosition.top}}px; left: {{menuPopupPosition.left}}px;">
+    <view class="menu-item" catch:tap="onMenuShare">
+      <view class="menu-item-text">分享</view>
+    </view>
+    <view class="menu-item" catch:tap="onMenuToggleCollect">
+      <view class="menu-item-text">{{menuPopupProject.collected ? '取消收藏' : '收藏'}}</view>
+    </view>
+    <view class="menu-item delete-item" catch:tap="onMenuDelete">
+      <view class="menu-item-text">{{currentTab === 'shared' ? '移除' : '删除'}}</view>
+    </view>
   </view>
+
+  <!-- 分享内容选择弹窗 -->
+  <view class="share-selector-overlay" wx:if="{{showShareContentSelector}}" bindtap="closeShareContentSelector">
+    <view class="share-selector-modal slide-up" catch:tap="stopPropagation">
+      <view class="selector-header">
+        <view class="selector-title">选择分享内容</view>
+        <view class="selector-close" bindtap="closeShareContentSelector">✕</view>
+      </view>
+
+      <view class="share-content-list">
+        <!-- 全选选项 -->
+        <view class="share-content-item select-all-item" bindtap="toggleSelectAll">
+          <view class="checkbox {{isAllSelected ? 'checked' : ''}}">
+            <view class="checkbox-inner {{isAllSelected ? 'checked' : ''}}">
+              <view class="checkbox-check {{isAllSelected ? 'show' : ''}}">✓</view>
+            </view>
+          </view>
+          <view class="content-info">
+            <view class="content-title">全选</view>
+            <view class="content-desc">选择所有分享内容</view>
+          </view>
+        </view>
+
+        <!-- 分隔线 -->
+        <view class="divider"></view>
+
+        <view class="share-content-item" bindtap="toggleShareContent" data-type="includeProjectInfo">
+          <view class="checkbox {{selectedShareContent.includeProjectInfo ? 'checked' : ''}}">
+            <view class="checkbox-inner {{selectedShareContent.includeProjectInfo ? 'checked' : ''}}">
+              <view class="checkbox-check {{selectedShareContent.includeProjectInfo ? 'show' : ''}}">✓</view>
+            </view>
+          </view>
+          <view class="content-info">
+            <view class="content-title">项目信息</view>
+            <view class="content-desc">包括项目名称、简介、行业等基本信息</view>
+          </view>
+        </view>
+
+        <view class="share-content-item" bindtap="toggleShareContent" data-type="includeDocuments">
+          <view class="checkbox {{selectedShareContent.includeDocuments ? 'checked' : ''}}">
+            <view class="checkbox-inner {{selectedShareContent.includeDocuments ? 'checked' : ''}}">
+              <view class="checkbox-check {{selectedShareContent.includeDocuments ? 'show' : ''}}">✓</view>
+            </view>
+          </view>
+          <view class="content-info">
+            <view class="content-title">项目文档</view>
+            <view class="content-desc">包括已上传的商业计划书等文档</view>
+          </view>
+        </view>
+
+        <view class="share-content-item" bindtap="toggleShareContent" data-type="includeReports">
+          <view class="checkbox {{selectedShareContent.includeReports ? 'checked' : ''}}">
+            <view class="checkbox-inner {{selectedShareContent.includeReports ? 'checked' : ''}}">
+              <view class="checkbox-check {{selectedShareContent.includeReports ? 'show' : ''}}">✓</view>
+            </view>
+          </view>
+          <view class="content-info">
+            <view class="content-title">分析报告</view>
+            <view class="content-desc">包括已完成的分析报告</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="selector-footer">
+        <button class="selector-btn cancel-btn" bindtap="closeShareContentSelector">取消</button>
+        <button class="selector-btn confirm-btn" bindtap="goToFriendSelector">下一步</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 好友选择弹窗 -->
+  <view class="share-selector-overlay" wx:if="{{showFriendSelector}}" bindtap="closeFriendSelector">
+    <view class="share-selector-modal slide-up" catch:tap="stopPropagation">
+      <view class="selector-header">
+        <view class="selector-title">选择分享对象</view>
+        <view class="selector-close" bindtap="closeFriendSelector">✕</view>
+      </view>
+
+      <!-- 分享到微信按钮 -->
+      <view class="wechat-share-section">
+        <button class="wechat-share-btn" open-type="share">
+          <text class="wechat-text">💬 分享到微信</text>
+        </button>
+      </view>
+
+      <!-- 好友列表 -->
+      <view class="friend-list-section">
+        <view class="section-title-row">
+          <view class="section-title">好友列表</view>
+          <view class="refresh-btn" bindtap="refreshFriendList">
+            <text class="refresh-text">更新</text>
+          </view>
+        </view>
+
+        <!-- 加载状态 -->
+        <view class="loading-state" wx:if="{{loadingFriends}}">
+          <view class="loading-spinner"></view>
+          <view class="loading-text">加载中...</view>
+        </view>
+
+
+
+        <!-- 好友列表 -->
+        <scroll-view class="friend-list" scroll-y="true" wx:if="{{!loadingFriends && friendList.length > 0}}">
+          <view class="friend-item" wx:for="{{friendList}}" wx:key="openid" bindtap="toggleFriendSelection" data-openid="{{item.openid}}" data-index="{{index}}">
+            <view class="checkbox {{selectedFriendsMap[item.openid] ? 'checked' : ''}}">
+              <view class="checkbox-inner {{selectedFriendsMap[item.openid] ? 'checked' : ''}}">
+                <view class="checkbox-check {{selectedFriendsMap[item.openid] ? 'show' : ''}}">✓</view>
+              </view>
+            </view>
+            <image class="friend-avatar" src="{{item.avatarUrl || '/assets/images/default-avatar.jpg'}}" mode="aspectFill" binderror="onAvatarError" data-index="{{index}}"></image>
+            <view class="friend-info">
+              <view class="friend-name">{{item.nickname || '未知用户'}}</view>
+              <view class="friend-share-count">已分享{{item.totalShareCount || item.shareCount || 0}}次</view>
+            </view>
+          </view>
+        </scroll-view>
+
+        <!-- 空状态 -->
+        <view class="empty-friend-state" wx:if="{{!loadingFriends && friendList.length === 0}}">
+          <view class="empty-icon">👥</view>
+          <view class="empty-text">暂无好友</view>
+          <view class="empty-desc">可通过"分享到微信"分享给新朋友</view>
+        </view>
+      </view>
+
+      <view class="selector-footer">
+        <button class="selector-btn cancel-btn" bindtap="backToContentSelector">返回</button>
+        <button class="selector-btn confirm-btn" bindtap="confirmShare">确认分享</button>
+      </view>
+    </view>
+  </view>
+
+  <!-- Toast组件 -->
+  <toast id="toast"></toast>
 </view>

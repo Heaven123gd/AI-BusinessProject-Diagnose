@@ -1,0 +1,183 @@
+/* pages/settings/settings.wxss */
+
+/* 页面容器 */
+.page-container {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #f8f9ff 0%, #e8f0fe 100%);
+  position: relative;
+}
+
+/* 编辑遮罩层 */
+.edit-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: transparent;
+}
+
+/* 设置选项区域 */
+.settings-section {
+  padding: 30rpx;
+  position: relative;
+  z-index: 20;
+}
+
+.settings-group {
+  margin-bottom: 40rpx;
+}
+
+.group-title {
+  font-size: 28rpx;
+  color: #666;
+  margin-bottom: 20rpx;
+  padding-left: 16rpx;
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border-radius: 16rpx;
+  padding: 32rpx 24rpx;
+  margin-bottom: 16rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+/* 重置button默认样式 */
+.setting-item.avatar-item {
+  border: none;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  line-height: normal;
+  padding-left: 24rpx;
+  padding-right: 24rpx;
+}
+
+.setting-item.avatar-item::after {
+  border: none;
+}
+
+.setting-item:active {
+  transform: scale(0.98);
+  background: #f8f9ff;
+}
+
+/* 昵称卡片样式 */
+.nickname-item .item-right {
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.nickname-item .item-right.editing {
+  flex: 1;
+}
+
+.item-left {
+  display: flex;
+  align-items: center;
+}
+
+.item-icon {
+  font-size: 32rpx;
+  margin-right: 24rpx;
+}
+
+.item-title {
+  font-size: 32rpx;
+  color: #333;
+}
+
+.item-right {
+  display: flex;
+  align-items: center;
+}
+
+.item-value {
+  font-size: 28rpx;
+  color: #999;
+  margin-right: 12rpx;
+}
+
+.arrow {
+  font-size: 28rpx;
+  color: #ccc;
+}
+
+/* 头像相关样式 */
+.current-avatar {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  margin-right: 12rpx;
+  border: 2rpx solid #f0f0f0;
+}
+
+/* 昵称输入框样式 */
+.nickname-input {
+  flex: 1;
+  font-size: 28rpx;
+  color: #333;
+  text-align: right;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* 退出登录特殊样式 */
+.setting-item.logout {
+  justify-content: center;
+}
+
+.logout-text {
+  color: #ff4757;
+}
+
+/* 加载遮罩 */
+.loading-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.loading-content {
+  background: #ffffff;
+  border-radius: 16rpx;
+  padding: 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.loading-spinner {
+  width: 60rpx;
+  height: 60rpx;
+  border: 4rpx solid #f3f3f3;
+  border-top: 4rpx solid #667eea;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 20rpx;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loading-text {
+  font-size: 28rpx;
+  color: #666;
+}

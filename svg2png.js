@@ -23,6 +23,7 @@ const icons = [
   { name: 'file-doc', size: 40 },
   { name: 'file-ppt', size: 40 },
   { name: 'file-txt', size: 40 },
+  { name: 'file-image', size: 40 },
   { name: 'upload-file', size: 60 },
   { name: 'success', size: 60 }
 ];

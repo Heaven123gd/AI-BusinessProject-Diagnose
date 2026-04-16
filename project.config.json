@@ -6,7 +6,7 @@
   },
   "miniprogramRoot": "",
   "compileType": "miniprogram",
-  "projectname": "BP小诸葛",
+  "projectname": "因维科创小助手",
   "setting": {
     "urlCheck": true,
     "es6": true,
@@ -51,7 +51,7 @@
     "swc": false,
     "disableSWC": true
   },
-  "appid": "wxbcd013633debf236",
+  "appid": "wxb212a1df784b4aef",
   "simulatorType": "wechat",
   "simulatorPluginLibVersion": {},
   "condition": {},

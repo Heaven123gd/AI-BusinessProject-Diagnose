@@ -10,7 +10,12 @@ page {
   --text-secondary: #6F767E;
   --text-tertiary: #9A9FA5;
   --border-color: #EFEFEF;
-  --bg-color: #F8F8F8;
+  --bg-color: #F6F9FF;
+  --page-gradient: linear-gradient(180deg, #f8fbff 0%, #eef6ff 52%, #fdf7ff 100%);
+  --page-glow:
+    radial-gradient(circle at 18% 16%, rgba(126, 166, 255, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 82% 12%, rgba(255, 196, 223, 0.18) 0%, transparent 38%),
+    radial-gradient(circle at 72% 78%, rgba(182, 228, 255, 0.16) 0%, transparent 36%);
   
   font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica,
     Segoe UI, Arial, Roboto, 'PingFang SC', 'miui', 'Hiragino Sans GB', 'Microsoft Yahei',
@@ -18,7 +23,7 @@ page {
   font-size: 16px;
   line-height: 1.5;
   color: var(--text-primary);
-  background-color: var(--bg-color);
+  background: var(--page-gradient);
 }
 
 .container {

@@ -3,8 +3,8 @@ import { logger } from '../../utils/logger';
 Page({
   data: {
     version: '1.0.0',
-    appName: 'BP小诸葛',
-    description: 'BP小诸葛是一款商业计划书智能评估工具，通过AI技术对商业计划书进行全面分析，提供专业评估和改进建议。',
+    appName: '因维科创小助手',
+    description: '因维科创小助手是一款商业计划书智能评估工具，通过AI技术对商业计划书进行全面分析，提供专业评估和改进建议。',
     features: [
       '智能解析商业计划书内容',
       '多维度评估商业模型可行性',

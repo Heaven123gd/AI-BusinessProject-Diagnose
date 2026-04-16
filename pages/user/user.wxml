@@ -1,104 +1,151 @@
-<view class="container">
-  <!-- 用户信息卡片 -->
-  <view class="user-card">
-    <view class="user-info">
-      <block wx:if="{{userInfo}}">
-        <button class="avatar-wrapper" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
-          <image class="avatar" src="{{userInfo.avatarUrl || defaultAvatarUrl}}"></image>
-        </button>
-        <view class="user-detail">
-          <input type="nickname" class="nickname-input" placeholder="请输入昵称" bindblur="onNicknameBlur" value="{{userInfo.nickname}}"/>
-          <view class="user-id">ID: {{userInfo.openid || '未登录'}}</view>
-        </view>
-      </block>
-      <block wx:else>
-        <button class="login-btn" bindtap="handleLogin">登录</button>
-      </block>
-    </view>
-  </view>
+<view class="page-container">
+  <!-- 背景装饰 -->
+  <view class="bg-decoration"></view>
 
-  <!-- 上传历史列表 -->
-  <view class="upload-history" wx:if="{{userInfo && uploadHistory.length > 0}}">
-    <view class="section-header">
-      <view class="section-title">我的上传</view>
-      <view class="section-count">{{uploadHistory.length}} 个文件</view>
-    </view>
-    <view class="file-list">
-      <view class="file-item" wx:for="{{uploadHistory}}" wx:key="id" data-type="{{item.fileType}}" hover-class="file-item-hover" hover-stay-time="100">
-        <view class="file-info">
-          <image class="file-icon" src="/assets/images/file-icons/file-{{item.fileType || 'unknown'}}.png" mode="aspectFit"></image>
-          <view class="file-detail">
-            <view class="file-name" title="{{item.fileName}}">{{item.fileName}}</view>
-            <view class="file-meta">
-              <text class="file-size">{{item.fileSize}}</text>
-              <text class="meta-separator">·</text>
-              <text class="file-time">{{item.uploadTime}}</text>
-            </view>
+  <!-- 用户信息区域 -->
+  <view class="user-section">
+    <block wx:if="{{userInfo}}">
+      <!-- 已登录状态 -->
+      <view class="user-profile">
+        <view class="profile-content" bindtap="goToSettings">
+          <view class="avatar-wrapper">
+            <image class="avatar" src="{{userInfo.avatarUrl || defaultAvatarUrl}}"></image>
+          </view>
+          <view class="nickname-wrapper">
+            <view class="nickname">{{userInfo.nickname || '未设置昵称'}}</view>
           </view>
         </view>
-        <view class="file-actions">
-          <button class="action-btn preview" hover-class="btn-hover" bindtap="previewFile" data-id="{{item.id}}" loading="{{item.previewing}}" disabled="{{item.previewing}}">
-            <block wx:if="{{!item.previewing}}">
-              <text class="action-text">预览</text>
-            </block>
-          </button>
-          <button class="action-btn analyze {{item.hasAnalysis ? 'has-analysis' : ''}}" hover-class="btn-hover" bindtap="goToAnalysis" data-id="{{item.id}}" loading="{{item.analyzing}}" disabled="{{item.analyzing}}">
-            <block wx:if="{{!item.analyzing}}">
-              <text class="action-text">{{item.hasAnalysis ? '查看' : '分析'}}</text>
-            </block>
-          </button>
+      </view>
+    </block>
+    <block wx:else>
+      <!-- 未登录状态 -->
+      <view class="login-section">
+        <image class="login-avatar" src="/assets/images/default-avatar.png"></image>
+        <view class="login-title">登录后体验更多功能</view>
+        <button class="modern-login-btn" bindtap="handleLogin">
+          <image class="login-icon" src="/assets/images/wechat-icon.png"></image>
+          <text>微信登录</text>
+        </button>
+      </view>
+    </block>
+  </view>
+
+
+
+  <!-- 功能菜单 -->
+  <view class="menu-section" wx:if="{{userInfo}}">
+    <view class="menu-card">
+      <view class="menu-item" bindtap="handleViewFriendList" hover-class="menu-item-hover">
+        <view class="menu-icon-wrapper">
+          <image class="menu-icon" src="/assets/images/menu/team.png"></image>
+        </view>
+        <view class="menu-content">
+          <view class="menu-title">好友列表</view>
+          <view class="menu-desc">查看我的好友</view>
+        </view>
+        <view class="menu-arrow">
+          <image src="/assets/images/arrow-right.png"></image>
+        </view>
+      </view>
+
+      <view class="menu-divider"></view>
+
+      <view class="menu-item" bindtap="handleViewHistory" hover-class="menu-item-hover">
+        <view class="menu-icon-wrapper">
+          <image class="menu-icon" src="/assets/images/menu/history.png"></image>
+        </view>
+        <view class="menu-content">
+          <view class="menu-title">项目列表</view>
+          <view class="menu-desc">查看所有项目记录</view>
+        </view>
+        <view class="menu-arrow">
+          <image src="/assets/images/arrow-right.png"></image>
+        </view>
+      </view>
+
+      <view class="menu-divider"></view>
+
+      <view class="menu-item" bindtap="handleViewSettings" hover-class="menu-item-hover">
+        <view class="menu-icon-wrapper">
+          <image class="menu-icon" src="/assets/images/menu/settings.png"></image>
+        </view>
+        <view class="menu-content">
+          <view class="menu-title">设置</view>
+          <view class="menu-desc">修改头像与昵称</view>
+        </view>
+        <view class="menu-arrow">
+          <image src="/assets/images/arrow-right.png"></image>
         </view>
       </view>
     </view>
-    
-    <!-- 加载更多按钮 -->
-    <view class="load-more" wx:if="{{hasMore}}" bindtap="loadMoreFiles">
-      <text wx:if="{{!loading}}">加载更多</text>
-      <text wx:else>加载中...</text>
-    </view>
-    
-    <!-- 无更多数据提示 -->
-    <view class="no-more" wx:if="{{!hasMore && uploadHistory.length > 0}}">
-      <text>— 没有更多数据 —</text>
-    </view>
-  </view>
-  
-  <!-- 空状态提示 -->
-  <view class="empty-state" wx:if="{{userInfo && uploadHistory.length === 0 && !loading}}">
-    <image class="empty-icon" src="/assets/images/empty-files.png"></image>
-    <view class="empty-text">您还没有上传文件</view>
-    <button class="upload-btn" bindtap="navigateToUpload">去上传</button>
   </view>
 
-  <!-- 功能列表 -->
-  <view class="menu-list">
-    <view class="menu-item" bindtap="handleViewHistory">
-      <image class="menu-icon" src="/assets/images/menu/history.png"></image>
-      <view class="menu-text">分析历史</view>
-      <image class="menu-arrow" src="/assets/images/arrow-right.png"></image>
-    </view>
-    <view class="menu-item" bindtap="handleViewFavorites">
-      <image class="menu-icon" src="/assets/images/menu/favorite.png"></image>
-      <view class="menu-text">收藏报告</view>
-      <image class="menu-arrow" src="/assets/images/arrow-right.png"></image>
-    </view>
-    <view class="menu-item" bindtap="handleViewSettings">
-      <image class="menu-icon" src="/assets/images/menu/settings.png"></image>
-      <view class="menu-text">设置</view>
-      <image class="menu-arrow" src="/assets/images/arrow-right.png"></image>
+  <!-- 关于信息 -->
+  <view class="about-section" wx:if="{{userInfo}}">
+    <view class="about-card">
+      <view class="about-item" bindtap="handleAbout" hover-class="menu-item-hover">
+        <view class="about-icon">
+          <image src="/assets/images/menu/about.png"></image>
+        </view>
+        <view class="about-text">关于我们</view>
+        <view class="menu-arrow">
+          <image src="/assets/images/arrow-right.png"></image>
+        </view>
+      </view>
     </view>
   </view>
 
-  <!-- 退出按钮 -->
-  <view class="action-btn-wrap" wx:if="{{userInfo}}">
-    <button class="logout-btn" bindtap="handleLogout">退出登录</button>
+  <!-- 退出登录 -->
+  <view class="logout-section" wx:if="{{userInfo}}">
+    <button class="modern-logout-btn" bindtap="handleLogout">退出登录</button>
   </view>
 
   <!-- 版本信息 -->
-  <view class="version-info">
-    <text>版本 {{version}}</text>
+  <view class="footer-info">
+    <view class="version-text">因维科创小助手 v{{version}}</view>
+    <view class="copyright-text">© 2025 因维科创小助手</view>
   </view>
-  
+
+  <!-- 好友列表弹窗 -->
+  <view class="friend-list-overlay" wx:if="{{showFriendListPopup}}" bindtap="closeFriendListPopup">
+    <view class="friend-list-modal slide-up" catch:tap="stopPropagation">
+      <view class="friend-list-header">
+        <view class="friend-list-title">我的好友</view>
+        <view class="friend-list-close" bindtap="closeFriendListPopup">✕</view>
+      </view>
+
+
+
+      <!-- 加载状态 -->
+      <view class="loading-state" wx:if="{{loadingFriends}}">
+        <view class="loading-spinner"></view>
+        <view class="loading-text">加载中...</view>
+      </view>
+
+      <!-- 好友列表 -->
+      <scroll-view class="friend-list" scroll-y="true" wx:if="{{!loadingFriends && friendList.length > 0}}">
+        <view class="friend-item" wx:for="{{friendList}}" wx:key="openid">
+          <image class="friend-avatar" src="{{item.avatarUrl || '/assets/images/default-avatar.jpg'}}" mode="aspectFill"></image>
+          <view class="friend-info">
+            <view class="friend-name">{{item.nickname || '未知用户'}}</view>
+            <view class="friend-share-count">已分享{{item.totalShareCount || item.shareCount || 0}}次</view>
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- 空状态 -->
+      <view class="empty-friend-state" wx:if="{{!loadingFriends && friendList.length === 0}}">
+        <view class="empty-icon">👥</view>
+        <view class="empty-text">暂无好友</view>
+        <view class="empty-desc">可通过分享功能分享给新朋友</view>
+      </view>
+
+      <view class="friend-list-footer">
+        <button class="friend-list-btn refresh-btn" bindtap="refreshFriendList">更新好友列表</button>
+      </view>
+    </view>
+  </view>
+
   <!-- Toast组件 -->
   <toast id="toast"></toast>
-</view> 
+</view>

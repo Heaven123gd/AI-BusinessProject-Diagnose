@@ -2,7 +2,39 @@
 <view class="container">
   <!-- 文件信息卡片 -->
   <view class="analysis-card">
-    <view class="file-info" bindtap="handleOpenFile" hover-class="hover">
+    <!-- 多文档显示区域 -->
+    <view class="multi-files-section" wx:if="{{isMultiFile && fileInfos.length > 1}}">
+      <view class="multi-files-header">
+        <text class="multi-files-title">分析文档 ({{fileInfos.length}}个)</text>
+      </view>
+      <view class="multi-files-list">
+        <view class="multi-file-item"
+              wx:for="{{fileInfos}}"
+              wx:key="fileId"
+              data-file-id="{{item.fileId}}"
+              data-file-url="{{item.fileUrl}}"
+              bindtap="handleOpenMultiFile"
+              hover-class="multi-file-hover">
+          <image class="multi-file-icon"
+                 src="{{item.fileType ? '/assets/images/file-icons/file-' + item.fileType + '.png' : '/assets/images/file-icons/file-unknown.png'}}"></image>
+          <view class="multi-file-detail">
+            <view class="multi-file-name">{{item.fileName || '未知文件'}}</view>
+            <view class="multi-file-meta">
+              <text class="multi-file-size">{{item.fileSize || '未知大小'}}</text>
+              <text class="meta-separator" wx:if="{{item.fileSize && item.fileTime}}">·</text>
+              <text class="multi-file-time">{{item.fileTime || ''}}</text>
+            </view>
+          </view>
+          <view class="multi-file-index">{{index + 1}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 单文档显示区域（兼容模式或只有一个文档时） -->
+    <view class="file-info"
+          wx:if="{{!isMultiFile || fileInfos.length <= 1}}"
+          bindtap="handleOpenFile"
+          hover-class="hover">
       <image class="file-icon" src="{{fileType ? '/assets/images/file-icons/file-' + fileType + '.png' : '/assets/images/file-icons/file-unknown.png'}}"></image>
       <view class="file-detail">
         <view class="file-name">{{fileName || '未知文件'}}</view>
@@ -16,7 +48,7 @@
     
     <!-- 分析状态头部 -->
     <view class="analysis-header">
-      <view class="analysis-title">AI评估报告</view>
+      <view class="analysis-title">{{analysisTypeName || 'AI评估报告'}}</view>
       <view class="analysis-status">
         <text class="status-text {{isAnalyzing ? 'status-loading' : (isCompleted ? 'status-success' : '')}}">{{statusText}}</text>
         <image wx:if="{{isAnalyzing && isImageExists}}" class="status-icon" src="/assets/images/loading-icon.png"></image>
@@ -28,7 +60,36 @@
     <block wx:if="{{isAnalyzing && !mdContent}}">
       <view class="loading-container">
         <view class="loading-text">{{loadingTip}}</view>
-        <view class="loading-tips">分析过程需要一些时间，请耐心等待</view>
+
+        <!-- 分析进度条 -->
+        <view class="progress-container">
+          <view class="progress-bar">
+            <view class="progress-fill" style="width: {{analysisProgress}}%"></view>
+          </view>
+          <view class="progress-text">{{analysisProgress}}%</view>
+        </view>
+
+        <!-- 分析步骤指示 -->
+        <view class="analysis-steps">
+          <view class="step-item {{currentStep >= 1 ? 'completed' : (currentStep === 0 ? 'active' : '')}}">
+            <view class="step-icon">{{currentStep > 1 ? '✓' : '1'}}</view>
+            <view class="step-text">文档解析</view>
+          </view>
+          <view class="step-item {{currentStep >= 2 ? 'completed' : (currentStep === 1 ? 'active' : '')}}">
+            <view class="step-icon">{{currentStep > 2 ? '✓' : '2'}}</view>
+            <view class="step-text">内容分析</view>
+          </view>
+          <view class="step-item {{currentStep >= 3 ? 'completed' : (currentStep === 2 ? 'active' : '')}}">
+            <view class="step-icon">{{currentStep > 3 ? '✓' : '3'}}</view>
+            <view class="step-text">AI评估</view>
+          </view>
+          <view class="step-item {{currentStep >= 4 ? 'completed' : (currentStep === 3 ? 'active' : '')}}">
+            <view class="step-icon">{{currentStep > 4 ? '✓' : '4'}}</view>
+            <view class="step-text">生成报告</view>
+          </view>
+        </view>
+
+        <view class="loading-tips">{{progressTip || '分析过程需要一些时间，请耐心等待'}}</view>
       </view>
     </block>
     
@@ -58,42 +119,123 @@
       </view>
     </block>
     
-    <!-- 目录 (有内容且不为空时显示) -->
-    <block wx:if="{{mdContent && tocItems.length > 0}}">
-      <view class="toc-container">
-        <view class="toc-title">报告目录</view>
-        <view wx:for="{{tocItems}}" wx:key="index" class="toc-item" style="padding-left: {{(item.level - 1) * 40 + 20}}rpx;">
+    <!-- 目录 (仅在查看模式且有内容时显示) -->
+    <block wx:if="{{mdContent && tocItems.length > 0 && !isEditing}}">
+      <view class="toc-container-simple">
+        <view class="toc-title-simple">📋 目录</view>
+        <view wx:for="{{tocItems}}" wx:key="index" class="toc-item-simple" style="padding-left: {{(item.level - 1) * 30 + 16}}rpx;">
           {{item.title}}
         </view>
       </view>
     </block>
     
-    <!-- Markdown内容 -->
+    <!-- 内容区域 -->
     <block wx:if="{{mdContent}}">
-      <view class="markdown-container {{isCompleted ? 'fade-in' : ''}}">
-        <markdown content="{{mdContent}}"></markdown>
-      </view>
-      
-      <!-- 操作按钮 (分析完成后显示) -->
-      <block wx:if="{{isCompleted}}">
-        <view class="action-bar">
-          <view class="action-btn" hover-class="hover" bindtap="handleReAnalyze">
-            <image class="btn-icon" src="/assets/images/refresh.png"></image>
-            <text class="btn-text">重新分析</text>
+      <!-- 编辑模式 - 固定在顶部 -->
+      <block wx:if="{{isEditing}}">
+        <view class="edit-mode-container">
+          <!-- 简化的编辑头部 -->
+          <view class="edit-header-clean">
+            <view class="edit-left-info">
+              <view class="edit-status-dot {{hasUnsavedChanges ? 'unsaved' : 'saved'}}"></view>
+              <text class="edit-title-clean">编辑分析内容</text>
+              <text class="edit-status-clean">{{hasUnsavedChanges ? '未保存' : '已保存'}}</text>
+            </view>
+            <view class="edit-buttons-clean">
+              <button class="btn-clean cancel" bindtap="handleCancelEdit">取消</button>
+              <button class="btn-clean save {{isSavingEdit ? 'loading' : ''}}"
+                      bindtap="handleSaveEdit"
+                      disabled="{{!hasUnsavedChanges || isSavingEdit}}">
+                {{isSavingEdit ? '保存中' : '保存'}}
+              </button>
+            </view>
           </view>
-          <view class="action-btn primary" hover-class="hover" bindtap="handleSaveReport">
-            <image class="btn-icon" src="/assets/images/save.png"></image>
-            <text class="btn-text">保存报告</text>
+
+          <!-- 编辑文本区域 -->
+          <view class="edit-content-simple">
+            <textarea
+              class="edit-textarea-simple"
+              placeholder="请输入分析内容..."
+              value="{{editContent}}"
+              bindinput="handleEditInput"
+              auto-height="{{true}}"
+              maxlength="-1"
+              show-confirm-bar="{{false}}"
+              cursor-spacing="10"
+              focus="{{true}}"
+              adjust-position="{{true}}"
+              hold-keyboard="{{true}}"
+            ></textarea>
           </view>
-          <view class="action-btn" hover-class="hover" bindtap="handleShareReport">
-            <image class="btn-icon" src="/assets/images/share.png"></image>
-            <text class="btn-text">分享</text>
+
+          <!-- 字符计数 -->
+          <view class="edit-footer-simple">
+            <text class="char-count-simple">{{editContent.length}} 字符</text>
           </view>
         </view>
       </block>
+
+      <!-- 查看模式 -->
+      <block wx:if="{{!isEditing}}">
+        <view class="content-container">
+          <markdown content="{{mdContent}}"></markdown>
+        </view>
+      </block>
+    </block>
+
+    <!-- 简化的操作按钮 - 固定底部 -->
+    <block wx:if="{{isCompleted && !isEditing}}">
+      <!-- 项目创建者：显示所有操作按钮 -->
+      <view class="action-bar-fixed" wx:if="{{canEdit}}">
+        <button class="action-btn-simple" bindtap="handleStartEdit">
+          <text>✏️ 编辑</text>
+        </button>
+        <button class="action-btn-simple primary {{isSavingReport ? 'loading' : ''}}" bindtap="handleSaveReport">
+          <text>{{isSavingReport ? '生成中...' : '📄 生成PDF'}}</text>
+        </button>
+        <button class="action-btn-simple" bindtap="handleReAnalyze">
+          <text>🔄 重新分析</text>
+        </button>
+      </view>
+
+      <!-- 查看者：只显示下载按钮 -->
+      <view class="action-bar-fixed viewer-mode" wx:if="{{!canEdit}}">
+        <view class="viewer-badge">
+          <text class="badge-icon">👀</text>
+          <text class="badge-text">查看模式</text>
+        </view>
+        <button class="action-btn-simple primary {{isSavingReport ? 'loading' : ''}}" bindtap="handleSaveReport">
+          <text>{{isSavingReport ? '生成中...' : '📄 生成PDF'}}</text>
+        </button>
+      </view>
     </block>
   </view>
   
+  <!-- 简洁的下载提示模态框 -->
+  <view wx:if="{{showSaveSuccess}}" class="download-modal" bindtap="handleCloseDownloadModal">
+    <view class="download-content" catchtap="stopPropagation">
+      <!-- 成功图标 -->
+      <view class="success-icon-modern">✓</view>
+
+      <!-- 提示文字 -->
+      <text class="download-title">{{latestReport.format === 'pdf' ? 'PDF报告已生成' : 'HTML报告已生成'}}</text>
+      <text class="download-subtitle" wx:if="{{latestReport.format === 'pdf'}}">点击按钮下载PDF文件</text>
+      <text class="download-subtitle" wx:else>点击下载按钮在浏览器中打开</text>
+
+      <!-- 下载/预览按钮 -->
+      <button class="download-btn-modern {{isDownloading ? 'downloading' : ''}}"
+              bindtap="handleDownloadLatestReport"
+              disabled="{{isDownloading}}">
+        <text class="btn-text">
+          {{isDownloading ? (latestReport.format === 'pdf' ? '加载中...' : '打开中...') : (latestReport.format === 'pdf' ? 'PDF下载' : '在浏览器中打开')}}
+        </text>
+      </button>
+
+      <!-- 关闭提示 -->
+      <text class="close-hint">点击外部区域关闭</text>
+    </view>
+  </view>
+
   <!-- toast组件 -->
   <toast id="toast"></toast>
-</view> 
+</view>

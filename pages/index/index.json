@@ -1,5 +1,5 @@
 {
-  "navigationBarTitleText": "BP小诸葛",
+  "navigationBarTitleText": "因维科创小助手",
   "usingComponents": {
     "mp-toast": "/components/toast/toast"
   }

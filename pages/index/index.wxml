@@ -1,119 +1,314 @@
-<view class="container">
-  <!-- 顶部Banner轮播 -->
-  <swiper class="banner-swiper" indicator-dots="{{true}}" autoplay="{{true}}" interval="{{3000}}" duration="{{500}}" circular="{{true}}">
-    <block wx:for="{{bannerList}}" wx:key="id">
-      <swiper-item bindtap="onBannerTap" data-index="{{index}}">
-        <image src="{{item.imageUrl}}" class="banner-image" mode="aspectFill"></image>
-        <view class="banner-title">{{item.title}}</view>
-      </swiper-item>
-    </block>
-  </swiper>
-
-  <!-- 数据统计区域 - 优化版 -->
-  <view class="stats-container">
-    <!-- 主要统计数据卡片 -->
-    <view class="stats-main-card">
-      <view class="stats-title">平台概览</view>
-      
-      <view class="stats-metrics-row">
-        <view class="stats-metric">
-          <view class="metric-value">{{statistics.totalUsers || 0}}</view>
-          <view class="metric-label">累计用户</view>
-        </view>
-        
-        <view class="stats-metric">
-          <view class="metric-value">{{statistics.fileCount || 0}}</view>
-          <view class="metric-label">上传文件</view>
-        </view>
-        
-        <view class="stats-metric">
-          <view class="metric-value">{{statistics.totalAnalysis || 0}}</view>
-          <view class="metric-label">分析总数</view>
-        </view>
-      </view>
-      
-      <!-- 活跃度指标 -->
-      <view class="stats-growth-section">
-        <view class="growth-header">
-          <view class="growth-title">近7天分析活跃度</view>
-          <view class="growth-badge" wx:if="{{statistics.weeklyAnalysis > 0}}">↑ {{statistics.weeklyAnalysis}}</view>
-        </view>
-        
-        <view class="activity-bars">
-          <view class="activity-bar" wx:for="{{statistics.dailyActivity || [0,0,0,0,0,0,0]}}" wx:key="index" style="height: {{item > 0 ? (item/statistics.maxDailyActivity)*120 : 10}}rpx;"></view>
-        </view>
-        <view class="activity-labels">
-          <view class="day-label" wx:for="{{['一','二','三','四','五','六','日']}}" wx:key="index">{{item}}</view>
-        </view>
-      </view>
-    </view>
-    
-    <!-- 行业统计卡片 -->
-    <view class="stats-row">
-      <view class="stats-card industry-card">
-        <view class="stats-header">
-          <view class="stats-label">BP行业分布</view>
-        </view>
-        <view class="industry-chart">
-          <view class="industry-bar">
-            <view class="industry-segment tech" style="width: {{statistics.industryDistribution.tech}}%;"></view>
-            <view class="industry-segment finance" style="width: {{statistics.industryDistribution.finance}}%;"></view>
-            <view class="industry-segment healthcare" style="width: {{statistics.industryDistribution.healthcare}}%;"></view>
-            <view class="industry-segment education" style="width: {{statistics.industryDistribution.education}}%;"></view>
-            <view class="industry-segment other" style="width: {{statistics.industryDistribution.other}}%;"></view>
-          </view>
-          <view class="industry-legend">
-            <view class="legend-item">
-              <view class="legend-color tech"></view>
-              <view class="legend-text">科技 {{statistics.industryDistribution.tech}}%</view>
-            </view>
-            <view class="legend-item">
-              <view class="legend-color finance"></view>
-              <view class="legend-text">金融 {{statistics.industryDistribution.finance}}%</view>
-            </view>
-            <view class="legend-item">
-              <view class="legend-color healthcare"></view>
-              <view class="legend-text">医疗 {{statistics.industryDistribution.healthcare}}%</view>
-            </view>
-            <view class="legend-item">
-              <view class="legend-color education"></view>
-              <view class="legend-text">教育 {{statistics.industryDistribution.education}}%</view>
-            </view>
-            <view class="legend-item">
-              <view class="legend-color other"></view>
-              <view class="legend-text">其他 {{statistics.industryDistribution.other}}%</view>
-            </view>
-          </view>
-        </view>
-      </view>
+<view class="page-container">
+  <!-- 页面头部 -->
+  <view class="page-header">
+    <view class="header-content">
+      <view class="header-title">因维科创小助手</view>
+      <view class="header-subtitle">一站式商业计划（BP）分析平台</view>
     </view>
   </view>
 
-  <!-- 功能区 - 使用优化后的双列布局 -->
-  <view class="feature-grid">
-    <view class="feature-item" wx:for="{{featureList}}" wx:key="id" bindtap="onFeatureTap" data-id="{{item.id}}">
-      <view class="feature-item-inner">
-        <image src="{{item.icon}}" class="feature-icon" mode="aspectFit"></image>
-        <view class="feature-title">{{item.title}}</view>
-        <view class="feature-desc">{{item.desc}}</view>
+  <!-- 主要内容区域 -->
+  <view class="main-content">
+    <!-- 上传区域 - 始终显示 -->
+    <view class="upload-section">
+      <!-- 未选择文件时 - 全新设计 -->
+      <view class="upload-zone {{step === 'choose' && !file.name ? 'upload-zone--active' : ''}}"
+            bindtap="handleChooseFile"
+            wx:if="{{!file.name}}">
+        <view class="upload-zone-inner">
+          <view class="upload-visual">
+            <view class="upload-icon-container">
+              <view class="upload-icon-bg"></view>
+              <text class="upload-icon">📁</text>
+              <view class="upload-pulse"></view>
+            </view>
+            <view class="upload-text-container">
+              <view class="upload-primary-text">选择文件上传</view>
+              <view class="upload-secondary-text">点击此区域选择文件</view>
+            </view>
+          </view>
+          <view class="upload-specs">
+            <view class="spec-item">
+              <text class="spec-icon">📄</text>
+              <text class="spec-text">PDF、PPT、PNG</text>
+            </view>
+            <view class="spec-divider"></view>
+            <view class="spec-item">
+              <text class="spec-icon">📏</text>
+              <text class="spec-text">最大 50MB</text>
+            </view>
+          </view>
+        </view>
+        <view class="upload-border-animation"></view>
       </view>
+
+      <!-- 已选择文件但未上传时 - 全新设计 -->
+      <view class="file-selected-card" wx:if="{{file.name && step === 'choose'}}">
+        <view class="file-card-header">
+          <view class="file-status-badge">
+            <text class="status-icon">✓</text>
+            <text class="status-text">已选择</text>
+          </view>
+          <view class="file-type-indicator file-type--{{file.type || 'unknown'}}">
+            {{file.type ? file.type.toUpperCase() : 'FILE'}}
+          </view>
+        </view>
+
+        <view class="file-card-body">
+          <view class="file-preview">
+            <view class="file-icon-wrapper">
+              <text class="file-icon-emoji">{{file.type === 'pdf' ? '📄' : file.type === 'doc' ? '📝' : file.type === 'ppt' ? '📊' : file.type === 'txt' ? '📋' : '📁'}}</text>
+            </view>
+            <view class="file-info-wrapper">
+              <view class="file-name-display">{{file.name || '未知文件'}}</view>
+              <view class="file-meta-display">
+                <text class="meta-size">{{file.sizeText || ''}}</text>
+                <text class="meta-dot">•</text>
+                <text class="meta-time">{{file.time || ''}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view class="file-card-actions">
+          <button class="action-btn action-btn--secondary" bindtap="handleChooseFile">
+            <text class="btn-icon">🔄</text>
+            <text class="btn-text">重新选择</text>
+          </button>
+          <button class="action-btn action-btn--primary" bindtap="handleUploadFile">
+            <text class="btn-icon">🚀</text>
+            <text class="btn-text">开始上传</text>
+          </button>
+        </view>
+      </view>
+
+      <!-- 上传中 - 全新设计 -->
+      <view class="upload-progress-card" wx:if="{{step === 'uploading'}}">
+        <view class="progress-card-header">
+          <view class="progress-status">
+            <view class="status-indicator">
+              <view class="indicator-dot"></view>
+              <view class="indicator-pulse"></view>
+            </view>
+            <view class="status-text-group">
+              <view class="status-title">正在上传</view>
+              <view class="status-subtitle">请稍候，文件上传中...</view>
+            </view>
+          </view>
+          <view class="progress-percentage">{{uploadProgress}}%</view>
+        </view>
+
+        <view class="progress-visual">
+          <view class="progress-track">
+            <view class="progress-fill" style="width: {{uploadProgress}}%;"></view>
+            <view class="progress-glow" style="left: {{uploadProgress}}%;"></view>
+          </view>
+          <view class="progress-steps">
+            <view class="step-item {{uploadProgress >= 25 ? 'step-item--completed' : ''}}">
+              <text class="step-icon">📤</text>
+              <text class="step-label">开始</text>
+            </view>
+            <view class="step-item {{uploadProgress >= 50 ? 'step-item--completed' : ''}}">
+              <text class="step-icon">⬆️</text>
+              <text class="step-label">上传</text>
+            </view>
+            <view class="step-item {{uploadProgress >= 75 ? 'step-item--completed' : ''}}">
+              <text class="step-icon">🔄</text>
+              <text class="step-label">处理</text>
+            </view>
+            <view class="step-item {{uploadProgress >= 100 ? 'step-item--completed' : ''}}">
+              <text class="step-icon">✅</text>
+              <text class="step-label">完成</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="uploading-file-info">
+          <view class="file-thumbnail">
+            <text class="file-emoji">{{file.type === 'pdf' ? '📄' : file.type === 'doc' ? '📝' : file.type === 'ppt' ? '📊' : file.type === 'txt' ? '📋' : '📁'}}</text>
+          </view>
+          <view class="file-details">
+            <view class="file-name-uploading">{{file.name || '未知文件'}}</view>
+            <view class="upload-stats">上传速度：{{uploadProgress < 100 ? '计算中...' : '已完成'}}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 上传成功 - 集成工作流进度 -->
+      <view class="success-card" wx:if="{{step === 'success'}}">
+        <!-- 文件信息头部 -->
+        <view class="success-header">
+          <view class="file-status-indicator">
+            <text class="status-icon">✅</text>
+            <view class="status-text-group">
+              <view class="status-title">文件上传成功</view>
+              <view class="status-subtitle">{{file.name || '未知文件'}}</view>
+            </view>
+          </view>
+          <view class="file-meta-compact">
+            <text class="meta-size">{{file.sizeText || ''}}</text>
+            <text class="meta-time">{{file.time || ''}}</text>
+          </view>
+        </view>
+
+        <!-- 智能工作流进度 - 集成在文件框内 -->
+        <view class="integrated-workflow" wx:if="{{autoWorkflowStatus === 'running'}}">
+          <view class="workflow-header-compact">
+            <text class="workflow-icon">🤖</text>
+            <text class="workflow-title">智能项目创建中</text>
+          </view>
+
+          <!-- 步骤指示器 - 紧凑版 -->
+          <view class="workflow-steps-compact">
+            <view class="step-item-compact {{workflowStep >= index ? 'step-active' : ''}}"
+                  wx:for="{{workflowSteps}}"
+                  wx:key="index">
+              <view class="step-dot">
+                <text wx:if="{{workflowStep > index}}">✓</text>
+                <text wx:elif="{{workflowStep === index}}">{{index + 1}}</text>
+                <text wx:else>{{index + 1}}</text>
+              </view>
+              <view class="step-label">{{item.name}}</view>
+            </view>
+          </view>
+
+          <!-- 进度条 - 紧凑版 -->
+          <view class="workflow-progress-compact">
+            <view class="progress-track-compact">
+              <view class="progress-fill-compact" style="width: {{workflowProgress}}%"></view>
+            </view>
+            <view class="progress-info">
+              <text class="progress-text">{{workflowProgress}}%</text>
+              <text class="progress-status" wx:if="{{workflowStep < workflowSteps.length}}">
+                {{workflowSteps[workflowStep].description}}
+              </text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 工作流完成状态 -->
+        <view class="integrated-complete" wx:if="{{autoWorkflowStatus === 'completed'}}">
+          <view class="complete-header-compact">
+            <text class="complete-icon">🎉</text>
+            <text class="complete-title">项目创建完成</text>
+          </view>
+          <view class="complete-actions-compact">
+            <button class="action-btn action-btn--primary" bindtap="handleViewCreatedProject">
+              <text class="btn-icon">👀</text>
+              <text class="btn-text">查看项目</text>
+            </button>
+            <button class="action-btn action-btn--secondary" bindtap="handleContinueUpload">
+              <text class="btn-icon">📁</text>
+              <text class="btn-text">返回上传</text>
+            </button>
+          </view>
+        </view>
+
+        <!-- 工作流失败状态 -->
+        <view class="integrated-error" wx:if="{{autoWorkflowStatus === 'failed'}}">
+          <view class="error-header-compact">
+            <text class="error-icon">⚠️</text>
+            <text class="error-title">自动化失败</text>
+          </view>
+          <view class="error-actions-compact">
+            <button class="action-btn action-btn--warning" bindtap="handleRetryWorkflow">
+              <text class="btn-icon">🔄</text>
+              <text class="btn-text">重试</text>
+            </button>
+            <button class="action-btn action-btn--outline" bindtap="handleManualMode">
+              <text class="btn-icon">✋</text>
+              <text class="btn-text">手动操作</text>
+            </button>
+          </view>
+        </view>
+
+        <!-- 自动启动提示 - 当没有工作流状态时显示 -->
+        <view class="auto-start-hint" wx:if="{{!autoWorkflowStatus}}">
+          <view class="hint-content">
+            <text class="hint-icon">🚀</text>
+            <text class="hint-text">正在启动智能分析...</text>
+          </view>
+          <view class="hint-actions">
+            <button class="action-btn action-btn--outline" bindtap="handleViewHistory">
+              <text class="btn-icon">📚</text>
+              <text class="btn-text">查看历史</text>
+            </button>
+            <button class="action-btn action-btn--outline" bindtap="handleReset">
+              <text class="btn-icon">🔄</text>
+              <text class="btn-text">重新上传</text>
+            </button>
+          </view>
+        </view>
+      </view>
+
+
+
+      <!-- 上传失败 - 全新设计 -->
+      <view class="error-card-new" wx:if="{{step === 'error'}}">
+        <view class="error-visual">
+          <view class="error-icon-container">
+            <text class="error-icon">⚠️</text>
+            <view class="error-pulse"></view>
+          </view>
+          <view class="error-content">
+            <view class="error-title-new">上传失败</view>
+            <view class="error-message-new">{{errorMessage || '文件上传失败，请重试'}}</view>
+          </view>
+        </view>
+        <view class="error-actions">
+          <button class="retry-btn" bindtap="handleReset">
+            <text class="retry-icon">🔄</text>
+            <text class="retry-text">重新上传</text>
+          </button>
+        </view>
+      </view>
+    </view>
+
+
+    <!-- 最近项目列表 -->
+    <view class="recent-projects" wx:if="{{isLoggedIn && projectList.length > 0}}">
+      <view class="section-header">
+        <view class="section-title">最近项目</view>
+        <view class="section-action" bindtap="goToProjectList">查看全部</view>
+      </view>
+
+      <view class="project-list">
+        <view class="project-item" wx:for="{{projectList}}" wx:key="id"
+              bindtap="goToProjectDetail"
+              data-id="{{item.id}}"
+              data-shared="{{item.isSharedProject}}"
+              data-share-content="{{item.shareContent}}">
+          <view class="project-info">
+            <view class="project-name">{{item.projectName}}</view>
+            <view class="project-meta">
+              <text class="meta-item">{{item.fileCount}}个文件</text>
+              <text class="meta-divider">·</text>
+              <text class="meta-item">{{item.displayAnalysisText}}</text>
+              <!-- 分享标签移到分析文本旁边 -->
+              <view class="shared-tag" wx:if="{{item.isSharedProject}}">分享</view>
+              <text class="collect-icon" wx:if="{{item.collected}}">🌟</text>
+            </view>
+            <view class="project-time">{{item.createdAt}}</view>
+          </view>
+          <view class="project-progress">
+            <view class="progress-bar">
+              <view class="progress-fill" style="width: {{item.progress}}%"></view>
+            </view>
+            <view class="progress-text">{{item.progress}}%</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 空状态 -->
+    <view class="empty-state" wx:if="{{isLoggedIn && projectList.length === 0 && !loading && step === 'choose'}}">
+      <view class="empty-icon">📁</view>
+      <view class="empty-title">还没有项目</view>
+      <view class="empty-desc">上传文件后可自动创建项目，开始分析商业计划书</view>
     </view>
   </view>
 
 
-    <view class="empty-state" >
-      <button class="btn-primary" bindtap="goToUpload">立即上传分析</button>
-    </view>
-    
-    <!-- 测试页面入口 -->
-    <!-- <view class="test-area">
-      <view class="test-area-title">测试页面入口</view>
-      <view class="test-buttons">
-        <button class="test-btn test-btn-a" bindtap="goToTestPage" data-type="A">打开测试页面 A</button>
-        <button class="test-btn test-btn-b" bindtap="goToTestPage" data-type="B">打开测试页面 B</button>
-      </view>
-      <view class="test-desc">用于测试页面实例生命周期与参数独立性</view>
-    </view> -->
 
   <!-- 用户登录面板 -->
   <view class="login-panel-mask" wx:if="{{showLoginPanel}}" bindtap="hideLoginPanel"></view>
@@ -124,11 +319,11 @@
     </view>
     <view class="login-panel-content">
       <image src="/assets/images/logo.jpeg" class="login-logo" mode="aspectFit"></image>
-      <view class="login-desc">登录后体验BP小诸葛的全部功能</view>
+      <view class="login-desc">登录后体验因维科创小助手的全部功能</view>
       <button class="login-btn" bindtap="handleLogin" loading="{{loginLoading}}">微信快捷登录</button>
     </view>
   </view>
 
   <!-- Toast组件 -->
-  <mp-toast id="toast"></mp-toast>
-</view> 
+  <toast id="toast"></toast>
+</view>

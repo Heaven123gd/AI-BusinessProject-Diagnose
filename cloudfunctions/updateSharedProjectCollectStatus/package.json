@@ -1,0 +1,9 @@
+{
+  "name": "updateSharedProjectCollectStatus",
+  "version": "1.0.0",
+  "description": "更新用户对分享项目的收藏状态",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

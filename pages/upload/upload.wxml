@@ -1,132 +1,236 @@
-<view class="container">
-  <!-- 选择文件卡片 -->
-  <view class="upload-card">
-    <view class="card-title">上传商业计划书</view>
-    <view class="card-subtitle">上传你的商业计划书，获取专业AI评估</view>
-    
-    <!-- 未选择文件时 -->
-    <view class="upload-area" bindtap="handleChooseFile" wx:if="{{!file.name}}">
-      <image class="upload-icon" src="/assets/images/upload-icon.png"></image>
-      <view class="upload-text">点击选择文件</view>
-      <view class="upload-hint">支持PDF、Word、PPT等格式，文件大小不超过20MB</view>
+<view class="page-container">
+  <!-- 页面头部 -->
+  <view class="page-header">
+    <view class="header-content">
+      <view class="header-title">{{projectName ? '上传到项目' : '文档上传'}}</view>
+      <view class="header-subtitle" wx:if="{{projectName}}">{{projectName}}</view>
+      <view class="header-subtitle" wx:else>上传文件后可自动创建项目，完成智能AI分析</view>
     </view>
-    
-    <!-- 已选择文件但未上传时 -->
-    <view class="file-info-area" wx:if="{{file.name && step === 'choose'}}">
-      <view class="file-info">
-        <image class="file-icon" src="{{file.type ? '/assets/images/file-icons/file-' + file.type + '.png' : '/assets/images/file-icons/file-unknown.png'}}"></image>
-        <view class="file-detail">
-          <view class="file-name">{{file.name || '未知文件'}}</view>
-          <view class="file-meta">{{file.sizeText || ''}} · {{file.time || ''}}</view>
+    <view class="header-actions">
+      <view class="refresh-btn" bindtap="handleRefreshPage" wx:if="{{projectId}}">
+        <text class="refresh-icon">🔄</text>
+        <text class="refresh-text">刷新</text>
+      </view>
+    </view>
+    <view class="header-decoration">
+      <view class="decoration-circle decoration-circle--1"></view>
+      <view class="decoration-circle decoration-circle--2"></view>
+      <view class="decoration-circle decoration-circle--3"></view>
+    </view>
+  </view>
+
+  <!-- 主要内容区域 -->
+  <view class="main-content">
+    <!-- 上传区域 -->
+    <view class="upload-section">
+      <!-- 未选择文件时 - 全新设计 -->
+      <view class="upload-zone {{step === 'choose' && !file.name ? 'upload-zone--active' : ''}}"
+            bindtap="handleChooseFile"
+            wx:if="{{!file.name}}">
+        <view class="upload-zone-inner">
+          <view class="upload-visual">
+            <view class="upload-icon-container">
+              <view class="upload-icon-bg"></view>
+              <text class="upload-icon">📁</text>
+              <view class="upload-pulse"></view>
+            </view>
+            <view class="upload-text-container">
+              <view class="upload-primary-text">选择文件上传</view>
+              <view class="upload-secondary-text">点击此区域选择文件</view>
+            </view>
+          </view>
+          <view class="upload-specs">
+            <view class="spec-item">
+              <text class="spec-icon">📄</text>
+              <text class="spec-text">PDF、PPT、PNG</text>
+            </view>
+            <view class="spec-divider"></view>
+            <view class="spec-item">
+              <text class="spec-icon">📏</text>
+              <text class="spec-text">最大 50MB</text>
+            </view>
+          </view>
+        </view>
+        <view class="upload-border-animation"></view>
+      </view>
+
+      <!-- 已选择文件但未上传时 - 全新设计 -->
+      <view class="file-selected-card" wx:if="{{file.name && step === 'choose'}}">
+        <view class="file-card-header">
+          <view class="file-status-badge">
+            <text class="status-icon">✓</text>
+            <text class="status-text">已选择</text>
+          </view>
+          <view class="file-type-indicator file-type--{{file.type || 'unknown'}}">
+            {{file.type ? file.type.toUpperCase() : 'FILE'}}
+          </view>
+        </view>
+
+        <view class="file-card-body">
+          <view class="file-preview">
+            <view class="file-icon-wrapper">
+              <text class="file-icon-emoji">{{file.type === 'pdf' ? '📄' : file.type === 'doc' ? '📝' : file.type === 'ppt' ? '📊' : file.type === 'txt' ? '📋' : '📁'}}</text>
+            </view>
+            <view class="file-info-wrapper">
+              <view class="file-name-display">{{file.name || '未知文件'}}</view>
+              <view class="file-meta-display">
+                <text class="meta-size">{{file.sizeText || ''}}</text>
+                <text class="meta-dot">•</text>
+                <text class="meta-time">{{file.time || ''}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view class="file-card-actions">
+          <button class="action-btn action-btn--secondary" bindtap="handleChooseFile">
+            <text class="btn-icon">🔄</text>
+            <text class="btn-text">重新选择</text>
+          </button>
+          <button class="action-btn action-btn--primary" bindtap="handleUploadFile">
+            <text class="btn-icon">🚀</text>
+            <text class="btn-text">开始上传</text>
+          </button>
         </view>
       </view>
-      <view class="file-actions">
-        <button class="btn-sm" type="default" bindtap="handleChooseFile">重新选择</button>
-        <button class="btn-sm" type="primary" bindtap="handleUploadFile">开始上传</button>
-      </view>
-    </view>
-    
-    <!-- 上传中 -->
-    <view class="progress-area" wx:if="{{step === 'uploading'}}">
-      <view class="progress-header">
-        <view class="progress-title">上传中...</view>
-        <view class="progress-percent">{{uploadProgress}}%</view>
-      </view>
-      <view class="progress-bar-bg">
-        <view class="progress-bar" style="width: {{uploadProgress}}%;"></view>
-      </view>
-      <view class="file-info">
-        <image class="file-icon-sm" src="{{file.type ? '/assets/images/file-icons/file-' + file.type + '.png' : '/assets/images/file-icons/file-unknown.png'}}"></image>
-        <view class="file-name-sm">{{file.name || '未知文件'}}</view>
-      </view>
-    </view>
-    
-    <!-- 上传成功 -->
-    <view class="success-area" wx:if="{{step === 'success'}}">
-      <view class="success-header">
-        <image class="success-icon" src="/assets/images/check-circle.png"></image>
-        <view class="success-text">上传成功</view>
-      </view>
-      <view class="file-info">
-        <image class="file-icon-sm" src="{{file.type ? '/assets/images/file-icons/file-' + file.type + '.png' : '/assets/images/file-icons/file-unknown.png'}}"></image>
-        <view class="file-detail">
-          <view class="file-name">{{file.name || '未知文件'}}</view>
-          <view class="file-meta">{{file.sizeText || ''}} · {{file.time || ''}}</view>
+
+      <!-- 上传中 - 全新设计 -->
+      <view class="upload-progress-card" wx:if="{{step === 'uploading'}}">
+        <view class="progress-card-header">
+          <view class="progress-status">
+            <view class="status-indicator">
+              <view class="indicator-dot"></view>
+              <view class="indicator-pulse"></view>
+            </view>
+            <view class="status-text-group">
+              <view class="status-title">正在上传</view>
+              <view class="status-subtitle">请稍候，文件上传中...</view>
+            </view>
+          </view>
+          <view class="progress-percentage">{{uploadProgress}}%</view>
+        </view>
+
+        <view class="progress-visual">
+          <view class="progress-track">
+            <view class="progress-fill" style="width: {{uploadProgress}}%;"></view>
+            <view class="progress-glow" style="left: {{uploadProgress}}%;"></view>
+          </view>
+          <view class="progress-steps">
+            <view class="step-item {{uploadProgress >= 25 ? 'step-item--completed' : ''}}">
+              <text class="step-icon">📤</text>
+              <text class="step-label">开始</text>
+            </view>
+            <view class="step-item {{uploadProgress >= 50 ? 'step-item--completed' : ''}}">
+              <text class="step-icon">⬆️</text>
+              <text class="step-label">上传</text>
+            </view>
+            <view class="step-item {{uploadProgress >= 75 ? 'step-item--completed' : ''}}">
+              <text class="step-icon">🔄</text>
+              <text class="step-label">处理</text>
+            </view>
+            <view class="step-item {{uploadProgress >= 100 ? 'step-item--completed' : ''}}">
+              <text class="step-icon">✅</text>
+              <text class="step-label">完成</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="uploading-file-info">
+          <view class="file-thumbnail">
+            <text class="file-emoji">{{file.type === 'pdf' ? '📄' : file.type === 'doc' ? '📝' : file.type === 'ppt' ? '📊' : file.type === 'txt' ? '📋' : '📁'}}</text>
+          </view>
+          <view class="file-details">
+            <view class="file-name-uploading">{{file.name || '未知文件'}}</view>
+            <view class="upload-stats">{{uploadSpeedText || '正在上传...'}}</view>
+          </view>
         </view>
       </view>
-      <view class="analysis-actions">
-        <button class="btn-secondary" type="default" bindtap="handleReset">重新上传</button>
-        <button class="btn-primary" type="primary" bindtap="handleStartAnalysis">
-          <text>开始分析</text>
-        </button>
+
+      <!-- 上传成功 - 简化设计 -->
+      <view class="success-card" wx:if="{{step === 'success'}}">
+        <view class="success-header">
+          <view class="success-icon-container">
+            <text class="success-icon">✅</text>
+            <view class="success-pulse"></view>
+          </view>
+          <view class="success-content">
+            <view class="success-title">上传成功</view>
+            <view class="success-subtitle">文件已安全上传到{{projectName ? '项目' : '系统'}}中</view>
+          </view>
+        </view>
+
+        <view class="success-file-info">
+          <view class="file-info-card">
+            <view class="file-icon-success">
+              <text class="file-emoji-success">{{file.type === 'pdf' ? '📄' : file.type === 'doc' ? '📝' : file.type === 'ppt' ? '📊' : file.type === 'txt' ? '📋' : '📁'}}</text>
+            </view>
+            <view class="file-details-success">
+              <view class="file-name-success">{{file.name || '未知文件'}}</view>
+              <view class="file-meta-success">
+                <text class="meta-text">{{file.sizeText || ''}}</text>
+                <text class="meta-dot">•</text>
+                <text class="meta-text">{{file.time || ''}}</text>
+                <text class="meta-dot">•</text>
+                <text class="meta-status">已上传</text>
+              </view>
+            </view>
+            <view class="upload-status-badge">
+              <text class="status-check">✓</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 操作提示 -->
+        <view class="success-tips">
+          <view class="tip-item">
+            <text class="tip-icon">💡</text>
+            <text class="tip-text">{{projectName ? '返回项目详情页面开始分析' : '可以创建项目进行管理和分析'}}</text>
+          </view>
+        </view>
+
+        <!-- 底部操作按钮 -->
+        <view class="success-actions">
+          <button class="action-btn action-btn--secondary" bindtap="handleReset">
+            <text class="btn-icon">🔄</text>
+            <text class="btn-text">继续上传</text>
+          </button>
+
+          <button class="action-btn action-btn--primary" bindtap="handleGoToProject" wx:if="{{projectId}}">
+            <text class="btn-icon">📂</text>
+            <text class="btn-text">返回项目</text>
+          </button>
+
+          <button class="action-btn action-btn--primary" bindtap="handleViewHistory" wx:else>
+            <text class="btn-icon">📚</text>
+            <text class="btn-text">查看历史</text>
+          </button>
+        </view>
       </view>
-    </view>
-    
-    <!-- 上传失败 -->
-    <view class="error-card" wx:if="{{step === 'error'}}">
-      <view class="error-title">上传失败</view>
-      <view class="error-message">{{errorMessage || '文件上传失败，请重试'}}</view>
-      <button type="primary" bindtap="handleReset">重新上传</button>
+
+      <!-- 上传失败 - 全新设计 -->
+      <view class="error-card-new" wx:if="{{step === 'error'}}">
+        <view class="error-visual">
+          <view class="error-icon-container">
+            <text class="error-icon">⚠️</text>
+            <view class="error-pulse"></view>
+          </view>
+          <view class="error-content">
+            <view class="error-title-new">上传失败</view>
+            <view class="error-message-new">{{errorMessage || '文件上传失败，请重试'}}</view>
+          </view>
+        </view>
+        <view class="error-actions">
+          <button class="retry-btn" bindtap="handleReset">
+            <text class="retry-icon">🔄</text>
+            <text class="retry-text">重新上传</text>
+          </button>
+        </view>
+      </view>
     </view>
   </view>
-  
-  <!-- 文件格式说明卡片 -->
-  <view class="info-card">
-    <view class="info-title">支持的文件格式</view>
-    <view class="format-list">
-      <view class="format-item">
-        <image class="format-icon" src="/assets/images/file-icons/file-pdf.png"></image>
-        <view class="format-name">PDF</view>
-      </view>
-      <view class="format-item">
-        <image class="format-icon" src="/assets/images/file-icons/file-doc.png"></image>
-        <view class="format-name">Word</view>
-      </view>
-      <view class="format-item">
-        <image class="format-icon" src="/assets/images/file-icons/file-ppt.png"></image>
-        <view class="format-name">PPT</view>
-      </view>
-      <view class="format-item">
-        <image class="format-icon" src="/assets/images/file-icons/file-txt.png"></image>
-        <view class="format-name">TXT</view>
-      </view>
-    </view>
-    <view class="format-note">
-      <view class="format-note-text">上传前请确保您的商业计划书内容完整、真实，以获得最准确的评估结果</view>
-    </view>
-  </view>
-  
-  <!-- AI分析能力卡片 -->
-  <view class="info-card">
-    <view class="info-title">AI分析能力</view>
-    <view class="feature-list">
-      <view class="feature-item-small">
-        <image class="feature-icon-small" src="/assets/images/features/summary.png"></image>
-        <view class="feature-name">项目概述</view>
-      </view>
-      <view class="feature-item-small">
-        <image class="feature-icon-small" src="/assets/images/features/market.png"></image>
-        <view class="feature-name">市场分析</view>
-      </view>
-      <view class="feature-item-small">
-        <image class="feature-icon-small" src="/assets/images/features/team.png"></image>
-        <view class="feature-name">团队评估</view>
-      </view>
-      <view class="feature-item-small">
-        <image class="feature-icon-small" src="/assets/images/features/finance.png"></image>
-        <view class="feature-name">财务评估</view>
-      </view>
-      <view class="feature-item-small">
-        <image class="feature-icon-small" src="/assets/images/features/model.png"></image>
-        <view class="feature-name">商业模式</view>
-      </view>
-      <view class="feature-item-small">
-        <image class="feature-icon-small" src="/assets/images/features/risk.png"></image>
-        <view class="feature-name">风险分析</view>
-      </view>
-    </view>
-  </view>
-  
+
+
+
   <!-- toast组件 -->
   <toast id="toast"></toast>
-</view> 
+</view>

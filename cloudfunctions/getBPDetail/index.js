@@ -9,7 +9,8 @@ const COZE_API_TOKEN = 'pat_qLidHTjFnf7XlU0UwEz2L2OcWl34KsuSU56X9V1dFDAuhNf3atXT
 // 初始化Coze API客户端
 const apiClient = new CozeAPI({
   token: COZE_API_TOKEN,
-  baseURL: 'https://api.coze.cn'
+  baseURL: 'https://api.coze.cn',
+  timeout: 300000 // 设置超时时间为5分钟（300秒）
 })
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV }) // 使用当前云环境

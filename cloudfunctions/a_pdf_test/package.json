@@ -1,0 +1,10 @@
+{
+  "name": "a_pdf_test",
+  "version": "1.0.0",
+  "description": "轻量级PDF生成云函数 - 使用PDFKit替代Puppeteer",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "markdown-it": "^13.0.0",
+    "pdfkit": "^0.15.0"
+  }
+}

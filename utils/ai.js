@@ -7,9 +7,11 @@ const app = getApp();
 import { info, error, debug, warn } from '../utils/logger.js';
 
 /**
- * 调用Coze流式工作流API并处理SSE响应
+ * 调用Coze流式工作流API并处理SSE响应（支持多文档）
  * @param {Object} options 选项
- * @param {string} options.fileUrl 文件URL
+ * @param {string} options.fileUrl 单文档URL（单文档模式）
+ * @param {Array} options.fileUrls 多文档URL列表（多文档模式）
+ * @param {boolean} options.isMultiFile 是否为多文档模式
  * @param {Function} options.onChunk 接收原始数据块的回调
  * @param {Function} options.onEvent 接收格式化事件的回调，如 {event: 'Message', data: {...}}
  * @param {Function} options.onComplete 完成时的回调
@@ -20,19 +22,41 @@ import { info, error, debug, warn } from '../utils/logger.js';
  */
 function callCozeWorkflow(options) {
   // 检查选项
-  if (!options || !options.fileUrl) {
+  if (!options) {
     const error = new Error('缺少必要参数');
+    if (options.onError) options.onError(error);
+    return;
+  }
+
+  // 统一检查文档URL参数（统一使用fileUrls）
+  if (!options.fileUrls || !Array.isArray(options.fileUrls) || options.fileUrls.length === 0) {
+    const error = new Error('缺少文档URL列表参数');
     if (options.onError) options.onError(error);
     return;
   }
 
   // 获取配置
   const cozeConfig = app.globalData.config.coze;
-  const workflowId = cozeConfig.WORKFLOW_ID;
   const token = cozeConfig.TOKEN;
   const apiUrl = cozeConfig.API_URL;
+  const timeout = cozeConfig.TIMEOUT || 600000; // 默认10分钟超时
 
-  info('Coze配置信息', { workflowId, apiUrl, tokenLength: token ? token.length : 0 });
+  // 根据工作流类型选择对应的工作流ID
+  let workflowId;
+  if (options.workflowType && cozeConfig.WORKFLOWS && cozeConfig.WORKFLOWS[options.workflowType]) {
+    workflowId = cozeConfig.WORKFLOWS[options.workflowType];
+    info('使用特定工作流', { workflowType: options.workflowType, workflowId });
+  } else {
+    workflowId = cozeConfig.WORKFLOW_ID;
+    info('使用默认工作流', { workflowId });
+  }
+
+  info('Coze配置信息', {
+    workflowId,
+    apiUrl,
+    tokenLength: token ? token.length : 0,
+    workflowType: options.workflowType || 'default'
+  });
 
   // 检查配置
   if (!workflowId || !token || !apiUrl) {
@@ -48,91 +72,216 @@ function callCozeWorkflow(options) {
     'Authorization': `Bearer ${token}`
   };
 
+  // 构建请求数据（支持多文档）
   const data = {
-    workflow_id: workflowId, 
-    parameters: {
-      files: [options.fileUrl]
-      // 可以添加更多参数
-    }
+    workflow_id: workflowId,
+    parameters: {}
   };
+
+  // 统一使用多文档方式设置参数
+  data.parameters.file_urls = options.fileUrls;
+  data.parameters.is_multi_file = true; // 统一标识为多文档模式
+  console.log('统一多文档模式请求参数:', {
+    fileCount: options.fileUrls.length,
+    fileUrls: options.fileUrls
+  });
 
   // 如果有额外参数，合并到parameters中
   if (options.parameters) {
     Object.assign(data.parameters, options.parameters);
   }
 
-  info('调用Coze工作流', data);
+  // 参数验证
+  if (!workflowId) {
+    const paramError = new Error('工作流ID不能为空');
+    error('参数验证失败', { workflowType: options.workflowType, workflowId });
+    if (options.onError) options.onError(paramError);
+    return null;
+  }
 
-  // 请求任务对象
-  const requestTask = wx.request({
-    url: apiUrl, 
-    method: 'POST', 
-    header: headers, 
-    data: data, 
-    enableChunked: true, // 启用分块接收
-    responseType: 'arraybuffer', // 重要：确保以ArrayBuffer格式接收数据
-    success: function (res) {
-      // 请求成功只表示请求已经发出
-      info('Coze工作流请求成功', res.statusCode);
-    }, 
-    fail: function (err) {
-      // 请求失败
-      error('Coze工作流请求失败', err);
-      if (options.onError) options.onError(err);
-    }, 
-    complete: function () {
-      // 请求完成，但可能没收到[DONE]标记，启动一个短超时
-      // 如果提供了onComplete回调，在5秒后如果仍在分析中且有内容，则自动调用
-      if (options.onComplete) {
-        setTimeout(() => {
-          // 这里需要通过回调获取当前状态，因为服务函数无法访问页面的data
-          if (options.isAnalyzing && options.isAnalyzing()) {
-            info('工作流数据接收完毕但未收到完成标记，自动完成');
-            options.onComplete();
-          }
-        }, 5000); // 5秒后如果仍在分析中，则自动完成
-      }
-    }
+  // 统一验证文档URL参数
+  if (!options.fileUrls || options.fileUrls.length === 0) {
+    const paramError = new Error('文件URL列表不能为空');
+    error('参数验证失败', { fileUrls: options.fileUrls });
+    if (options.onError) options.onError(paramError);
+    return null;
+  }
+
+  if (!token) {
+    const paramError = new Error('API Token不能为空');
+    error('参数验证失败', { hasToken: !!token });
+    if (options.onError) options.onError(paramError);
+    return null;
+  }
+
+  info('调用Coze工作流', {
+    workflowId,
+    fileUrls: options.fileUrls,
+    fileCount: options.fileUrls?.length || 0,
+    workflowType: options.workflowType,
+    apiUrl,
+    hasToken: !!token,
+    tokenLength: token ? token.length : 0,
+    requestData: JSON.stringify(data, null, 2)
   });
 
-  // 监听分块数据
-  requestTask.onChunkReceived(function (res) {
-    try {
-      // 记录接收到的原始数据块信息
-      debug('接收数据块', {
-        chunkSize: res.data.byteLength, 
-        isLastChunk: res.isLastChunk || false
+  // 验证所有文件URL格式
+  const urlPattern = /^https?:\/\/.+/;
+  const invalidUrls = options.fileUrls.filter(url => !urlPattern.test(url));
+  if (invalidUrls.length > 0) {
+    warn('部分文件URL格式可能不正确', {
+      invalidUrls: invalidUrls,
+      totalUrls: options.fileUrls.length
+    });
+  }
+
+  // 请求任务对象 - 一次性数据接收模式
+  const requestTask = wx.request({
+    url: apiUrl,
+    method: 'POST',
+    header: headers,
+    data: data,
+    responseType: 'text', // 接收文本格式数据
+    timeout: timeout, // 使用配置中的超时时间
+    success: function (res) {
+      info('Coze工作流请求成功', {
+        statusCode: res.statusCode,
+        hasData: !!res.data,
+        dataType: typeof res.data,
+        dataLength: res.data ? (typeof res.data === 'string' ? res.data.length : JSON.stringify(res.data).length) : 0
       });
 
-      // 解析ArrayBuffer数据为文本（使用内部实现的ab2str函数）
-      const chunk = ab2str(res.data);
-
-      // 如果是最后一个块，记录日志
-      if (res.isLastChunk) {
-        info('接收到最后一个数据块');
-      }
-
-      // 处理数据块
-      if (options.onChunk) {
-        options.onChunk(chunk);
-      }
-      
-      // 内部使用processSSEChunk处理SSE格式数据
-      processSSEChunk(chunk, 
-        // 事件回调
-        (event) => {
-          if (options.onEvent) options.onEvent(event);
-        }, 
-        // 完成回调
-        () => {
-          if (options.onComplete) options.onComplete();
+      try {
+        // 处理完整响应数据
+        let responseData;
+        if (typeof res.data === 'string') {
+          responseData = res.data;
+        } else if (typeof res.data === 'object') {
+          responseData = JSON.stringify(res.data);
+        } else {
+          responseData = String(res.data);
         }
-      );
-    } catch (err) {
-      error('处理Coze响应块数据失败', err);
+
+        info('收到完整响应数据', {
+          dataLength: responseData.length,
+          dataPreview: responseData.substring(0, 200),
+          isJSON: responseData.startsWith('{') || responseData.startsWith('[')
+        });
+
+        // 调用onChunk回调（兼容性）
+        if (responseData && options.onChunk) {
+          try {
+            options.onChunk(responseData);
+          } catch (chunkErr) {
+            error('onChunk回调执行失败', chunkErr);
+          }
+        }
+
+        // 处理响应数据并调用onEvent回调
+        if (responseData) {
+          try {
+            // 尝试解析为JSON对象
+            let parsedData;
+            let finalContent = '';
+
+            try {
+              parsedData = JSON.parse(responseData);
+              info('成功解析JSON响应', {
+                code: parsedData.code,
+                msg: parsedData.msg,
+                hasData: !!parsedData.data,
+                keys: Object.keys(parsedData)
+              });
+
+              // 处理Coze特殊的响应格式
+              if (parsedData.code === 0 && parsedData.data) {
+                try {
+                  // parsedData.data 可能是JSON字符串，需要再次解析
+                  const innerData = JSON.parse(parsedData.data);
+                  finalContent = innerData.output || innerData.result || innerData.content || parsedData.data;
+                  info('解析内层数据成功', {
+                    hasOutput: !!innerData.output,
+                    contentLength: finalContent.length
+                  });
+                } catch (innerParseErr) {
+                  // 如果内层不是JSON，直接使用data字段
+                  finalContent = parsedData.data;
+                  debug('内层数据不是JSON，直接使用', { dataLength: finalContent.length });
+                }
+              } else {
+                // 处理其他格式
+                finalContent = parsedData.result || parsedData.content || parsedData.output || parsedData.text || responseData;
+              }
+            } catch (parseErr) {
+              // 如果不是JSON，作为纯文本处理
+              debug('响应不是JSON格式，作为纯文本处理');
+              finalContent = responseData;
+            }
+
+            // 构造事件对象并调用onEvent回调
+            if (options.onEvent && finalContent) {
+              const event = {
+                event: 'message',
+                data: {
+                  mdContent: finalContent,
+                  content: finalContent,
+                  output: finalContent,
+                  node_type: 'output',
+                  node_title: '分析结果',
+                  node_is_finish: true
+                }
+              };
+
+              info('调用onEvent回调', {
+                hasContent: !!event.data.mdContent,
+                contentLength: event.data.mdContent ? event.data.mdContent.length : 0,
+                contentPreview: finalContent.substring(0, 100)
+              });
+
+              options.onEvent(event);
+            } else if (!finalContent) {
+              warn('没有提取到有效内容', { responseData: responseData.substring(0, 200) });
+            }
+
+            // 调用onComplete回调
+            if (options.onComplete) {
+              setTimeout(() => {
+                try {
+                  info('调用onComplete回调');
+                  options.onComplete();
+                } catch (completeErr) {
+                  error('onComplete回调执行失败', completeErr);
+                }
+              }, 100); // 短暂延迟确保数据处理完成
+            }
+
+          } catch (processErr) {
+            error('处理响应数据失败', processErr);
+            if (options.onError) options.onError(processErr);
+          }
+        } else {
+          warn('收到空的响应数据');
+          if (options.onError) {
+            options.onError(new Error('收到空的响应数据'));
+          }
+        }
+
+      } catch (successErr) {
+        error('success回调处理失败', successErr);
+        if (options.onError) options.onError(successErr);
+      }
+    },
+    fail: function (err) {
+      error('Coze工作流请求失败', {
+        error: err,
+        errMsg: err.errMsg,
+        statusCode: err.statusCode
+      });
       if (options.onError) options.onError(err);
     }
   });
+
+
 
   return requestTask;
 }
@@ -142,6 +291,7 @@ function callCozeWorkflow(options) {
  * @param {ArrayBuffer} buf ArrayBuffer数据
  * @returns {string} 转换后的字符串
  */
+// 注释：此函数现在不再使用，因为改用text格式接收数据
 function ab2str(buf) {
   try {
     // 使用TextDecoder指定UTF-8编码，确保中文正确解码
@@ -234,71 +384,18 @@ function ab2str(buf) {
   }
 }
 
-/**
- * 处理SSE格式数据
- * @param {string} chunk 数据块 
- * @param {Function} onEvent 事件回调
- * @param {Function} onComplete 完成回调
- */
-function processSSEChunk(chunk, onEvent, onComplete) {
-  try {
-    // 按行分割，处理SSE格式
-    const lines = chunk.split('\n');
-    let currentEvent = {};
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (!line) continue;
-      
-      // 解析SSE格式的行
-      if (line.startsWith('id: ')) {
-        currentEvent.id = parseInt(line.substring(4));
-      } else if (line.startsWith('event: ')) {
-        currentEvent.event = line.substring(7);
-      } else if (line.startsWith('data: ')) {
-        const jsonStr = line.substring(6);
-        
-        // 特殊情况: [DONE]标记，表示流结束
-        if (jsonStr === '[DONE]') {
-          info('收到[DONE]标记，流式传输完成');
-          if (onComplete) onComplete();
-          continue;
-        }
-        
-        try {
-          // 尝试解析JSON数据
-          const data = JSON.parse(jsonStr);
-          currentEvent.data = data;
-          
-          // 如果有完整事件（至少包含event和data），回调处理
-          if (currentEvent.event && onEvent) {
-            onEvent(currentEvent);
-            // 重置当前事件对象
-            currentEvent = {};
-          }
-        } catch (jsonErr) {
-          error('解析SSE数据JSON失败', { jsonStr, error: jsonErr });
-        }
-      }
-    }
-
-    // 检查纯文本[DONE]标记
-    if (chunk.trim() === '[DONE]') {
-      info('收到纯文本[DONE]标记');
-      if (onComplete) onComplete();
-    }
-  } catch (err) {
-    error('处理SSE数据块失败', err);
-    throw err;
-  }
-}
+// processSSEChunk函数已移除，因为改为一次性数据接收模式
 
 /**
  * AI服务模块
- * 注意：模块内部使用了以下辅助函数，但不对外暴露：
- * - ab2str: 用于ArrayBuffer转字符串，确保中文不乱码
- * - processSSEChunk: 处理SSE格式数据
+ * 使用一次性数据接收模式，不再支持流式数据处理
  */
 export const aiService = {
+  callCozeWorkflow
+};
+
+// 同时支持CommonJS导出
+module.exports = {
+  aiService,
   callCozeWorkflow
 };

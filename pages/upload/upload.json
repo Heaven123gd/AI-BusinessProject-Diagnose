@@ -2,5 +2,5 @@
   "usingComponents": {
     "toast": "/components/toast/toast"
   },
-  "navigationBarTitleText": "上传商业计划书"
+  "navigationBarTitleText": "上传材料"
 } 
